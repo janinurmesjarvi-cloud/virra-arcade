@@ -2842,11 +2842,12 @@ function wjResults() {
     const SV = saving(), DBW = Object.assign(loadDB(), { prefs: DB.prefs }); DBW.players = DBW.players || {}; if (SV) DB = DBW;
     const k = keyOf(name), pp = DBW.players[k] || (DBW.players[k] = { name, tracks: {} });
     pp.name = name; pp.games = pp.games || {};
-    const st = pp.games.words || (pp.games.words = { best: 0, rounds: 0, wins: 0, longest: '' });
-    prevBest = st.best || 0; wr.prevBest = prevBest;
-    st.rounds++; if (won) st.wins++; if (me.score > st.best) st.best = me.score; if (wr.mode !== 'daily' && longest.length > (st.longest || '').length) st.longest = longest;
-    if (SV) { saveDB(DB); Net.submitWords(name, { score: me.score, won, longest: wr.mode === 'daily' ? '' : longest }); }
-    if (wr.mode === 'daily') {
+    if (wr.mode !== 'daily') {   // the daily grid only counts on the daily board
+      const st = pp.games.words || (pp.games.words = { best: 0, rounds: 0, wins: 0, longest: '' });
+      prevBest = st.best || 0; wr.prevBest = prevBest;
+      st.rounds++; if (won) st.wins++; if (me.score > st.best) st.best = me.score; if (longest.length > (st.longest || '').length) st.longest = longest;
+      if (SV) { saveDB(DB); Net.submitWords(name, { score: me.score, won, longest }); }
+    } else {
       DB.prefs.daily = { date: wr.date, score: me.score }; saveDB(DB);
       if (SV) Net.submitDaily(wr.date, name, { score: me.score, words: wr.found.length });
     }
@@ -2854,7 +2855,7 @@ function wjResults() {
   // title
   const tied = multi && list.filter(p => p.score === top).length > 1 && top > 0;
   $('#wjResTitle').textContent = !multi ? 'Kierros päättyi' : won ? (tied ? 'Jaettu voitto!' : 'Voitit kierroksen!') : tied ? 'Jaettu voitto: ' + list.filter(p => p.score === top).map(p => p.name).join(', ') : 'Voittaja: ' + list[0].name;
-  $('#wjRec').hidden = !(me.score > prevBest && me.score > 0);
+  $('#wjRec').hidden = wr.mode === 'daily' || !(me.score > prevBest && me.score > 0);
   // standings
   const box = $('#wjStand'); box.textContent = ''; box.hidden = !multi;
   list.forEach((p, i) => {
