@@ -295,6 +295,16 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .daily-promo b { color: var(--hazard); display: block; }
 .daily-board { border-top: 6px solid var(--hazard); }
 .daily-btn-done { opacity: .7; }
+.daynav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.daynav b { font-family: var(--f-display); font-weight: 400; font-size: 18px; }
+.daynav .iconbtn[disabled] { opacity: .35; }
+.yday { display: grid; gap: 2px; background: rgba(255,210,63,.12); border: 1px solid rgba(255,210,63,.45); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.yday b { color: var(--hazard); font-family: var(--f-data); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
+.mini-grid { display: grid; grid-template-columns: repeat(5, 36px); gap: 4px; margin-bottom: 8px; }
+.mini-grid span { display: grid; place-items: center; height: 36px; border-radius: 7px; background: #fffaf0; color: #2a1d6b; font-family: var(--f-display); font-size: 17px; box-shadow: 0 3px 0 #d8c39a; }
+#dailyGridBox .wj-chips { max-height: 220px; overflow: auto; }
+.daily-board th, .daily-board td { padding: 8px 5px; }
+.daily-board th { letter-spacing: .06em; }
 .game-row .board { align-self: start; }
 .game-row > .col { align-content: start; }
 
@@ -428,6 +438,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           </div>
           <div class="actions"><a class="btn btn-go" href="#paivan-ruudukko" id="wjDailyBtn">Päivän ruudukko ▸</a> <a class="btn btn-ghost" href="#sanajahti" id="wjPlayBtn">Vapaa peli / moninpeli</a></div>
           <div class="pb" id="wjDailyMine"></div>
+          <div class="yday" id="wjYesterday" hidden></div>
         </div>
       </article>
 
@@ -454,12 +465,24 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
             <h2 id="dailyTitle">Päivän ruudukko</h2>
             <small id="dailyDate"></small>
           </div>
+          <div class="seg tabs" role="radiogroup" aria-label="Näkymä">
+            <input type="radio" name="dailyTab" id="dt-today" value="today" checked><label for="dt-today">Tänään</label>
+            <input type="radio" name="dailyTab" id="dt-past" value="past"><label for="dt-past">Aiemmat päivät</label>
+            <input type="radio" name="dailyTab" id="dt-all" value="all"><label for="dt-all">Kaikkien aikojen</label>
+          </div>
+          <div class="daynav" id="dailyNav" hidden>
+            <button type="button" class="iconbtn" id="dayPrev" aria-label="Edellinen päivä">‹</button>
+            <b id="dayLabel">–</b>
+            <button type="button" class="iconbtn" id="dayNext" aria-label="Seuraava päivä">›</button>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>#</th><th>Pelaaja</th><th class="num">Sanat</th><th class="num">Pisteet</th><th>Pisin sana</th></tr></thead>
+              <thead id="dailyHead"></thead>
               <tbody id="dailyBody"></tbody>
             </table>
           </div>
+          <button type="button" class="btn btn-ghost" id="dailyGridBtn" hidden>Näytä päivän ruudukko ja kaikki sanat</button>
+          <div id="dailyGridBox" hidden></div>
           <div class="note" id="dailyNote">Uusi ruudukko vaihtuu joka yö keskiyöllä.</div>
         </div>
       </section>
@@ -588,6 +611,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         <button class="btn btn-ghost" id="wjSoloBtn">Pelaa yksin</button>
       </div>
       <div class="pb" id="wjDailyInfo"></div>
+      <div class="yday" id="wjYesterdayStart" hidden></div>
       <p class="wj-src">Sanasto: Kotimaisten kielten tutkimuskeskuksen nykysuomen sanalista (GNU LGPL), muokattu.</p>
     </div></div>
   </div>
@@ -1217,6 +1241,7 @@ function FirebaseNet(cfg) {
     r.on('value', h, () => cb([]));
     return () => r.off('value', h);
   };
+  self.watchDailyAll = cb => { const r = db.ref('words/daily'), h = s => cb(s.val() || {}); r.on('value', h, () => cb({})); return () => r.off('value', h); };
   self.hasDaily = (date, name) => db.ref('words/daily/' + date + '/' + nameKey(name)).once('value').then(s => s.exists()).catch(() => false);
   self.submitDaily = (date, name, res) => db.ref('words/daily/' + date + '/' + nameKey(name)).transaction(cur => {
     if (cur) return;
@@ -1308,6 +1333,7 @@ function LocalNet() {
   self.submitWords = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
   const dailyAll = () => { try { return JSON.parse(localStorage.getItem('virra-daily')) || {}; } catch (e) { return {}; } };
   self.watchDaily = (date, f) => { const run = () => f(Object.values(dailyAll()[date] || {})); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
+  self.watchDailyAll = f => { const run = () => f(dailyAll()); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
   self.hasDaily = async (date, name) => !!(dailyAll()[date] || {})[nameKey(name)];
   self.submitDaily = async (date, name, res) => {
     const all = dailyAll(); all[date] = all[date] || {};
@@ -1426,38 +1452,106 @@ function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); subscr
 const helsinkiDate = t => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date(t));
 const todayKey = () => helsinkiDate(netReady && Net.serverNow ? Net.serverNow() : Date.now());
 const fiDate = d => { const [y, m, dd] = d.split('-'); return +dd + '.' + +m + '.' + y; };
-let dailyUnsub = null, dailyRows = [], dailyDay = '';
+let dailyUnsub = null, dailyAllData = {}, dailyDay = '', dailyTab = 'today', pastIdx = -1;
+const yesterdayOf = d => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+const sortDay = rows => rows.filter(p => p && p.name).sort((a, b) => (b.score || 0) - (a.score || 0) || (a.at || 0) - (b.at || 0));
+const MEDALS = ['🥇', '🥈', '🥉'];
 function subscribeDailyBoard() {
   if (dailyUnsub) { dailyUnsub(); dailyUnsub = null; }
-  dailyDay = todayKey(); dailyRows = [];
-  $('#dailyDate').textContent = fiDate(dailyDay);
-  if (netReady) dailyUnsub = Net.watchDaily(dailyDay, rows => { dailyRows = rows; renderDailyBoard(); });
+  dailyDay = todayKey();
+  if (netReady) dailyUnsub = Net.watchDailyAll(all => { dailyAllData = all || {}; renderDailyBoard(); });
   renderDailyBoard();
 }
+// switch to the new day at midnight without a reload
+setInterval(() => {
+  if (!dailyDay || todayKey() === dailyDay) return;
+  dailyDay = todayKey(); pastIdx = -1; renderDailyBoard();
+  if (!$('#words').hidden && !$('#wjStart').hidden) wjShowDailyInfo(dailyPlayed());
+}, 30000);
 function dailyPlayed() { const d = DB.prefs.daily; return d && d.date === todayKey() ? d : null; }
-function renderDailyBoard() {
-  const rows = dailyRows.filter(p => p && p.name).sort((a, b) => b.score - a.score || (a.at || 0) - (b.at || 0));
-  const body = $('#dailyBody'); body.textContent = '';
-  if (!rows.length) {
-    const tr = document.createElement('tr'), td = document.createElement('td');
-    td.colSpan = 5; td.className = 'empty'; td.textContent = 'Kukaan ei ole vielä pelannut tämän päivän ruudukkoa. Ole ensimmäinen!';
-    tr.appendChild(td); body.appendChild(tr);
+function pastDates() { return Object.keys(dailyAllData).filter(d => d < dailyDay && Object.keys(dailyAllData[d] || {}).length).sort(); }
+function dailyStats() {
+  const P = {}, dates = Object.keys(dailyAllData).sort();
+  const get = r => P[nameKey(r.name)] || (P[nameKey(r.name)] = { name: r.name, wins: 0, medals: [0, 0, 0], days: 0, best: 0, total: 0, dates: new Set() });
+  for (const d of dates) {
+    const rows = sortDay(Object.values(dailyAllData[d] || {}));
+    rows.forEach((r, i) => {
+      const p = get(r); p.name = r.name; p.days++; p.total += r.score || 0; p.best = Math.max(p.best, r.score || 0); p.dates.add(d);
+      if (d < dailyDay && i < 3 && (r.score || 0) > 0) { p.medals[i]++; if (i === 0) p.wins++; }
+    });
   }
-  rows.slice(0, 10).forEach((p, i) => {
-    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
-    for (const [t, cl] of [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.words || 0), 'num'], [String(p.score || 0), 'num'], [(p.longest || '–').toUpperCase(), 'name']]) {
-      const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td);
-    }
-    body.appendChild(tr);
-  });
-  $('#dailyNote').textContent = (rows.length ? rows.length + ' pelaajaa tänään. ' : '') + 'Ruudukko vaihtuu joka yö keskiyöllä.';
+  for (const p of Object.values(P)) {   // current streak: ends today, or yesterday if today is not played yet
+    let d = p.dates.has(dailyDay) ? dailyDay : yesterdayOf(dailyDay), n = 0;
+    while (p.dates.has(d)) { n++; d = yesterdayOf(d); }
+    p.streak = n;
+  }
+  return Object.values(P).sort((a, b) => b.wins - a.wins || b.medals[1] - a.medals[1] || b.medals[2] - a.medals[2] || b.best - a.best);
+}
+function setHead(id, cols) {
+  const tr = document.createElement('tr');
+  cols.forEach(([t, cl]) => { const th = document.createElement('th'); th.textContent = t; if (cl) th.className = cl; tr.appendChild(th); });
+  $(id).textContent = ''; $(id).appendChild(tr);
+}
+function dayTable(rows, emptyText) {
+  setHead('#dailyHead', [['#'], ['Pelaaja'], ['Sanat', 'num'], ['Pisteet', 'num'], ['Pisin sana']]);
+  fillBoard('#dailyBody', rows.slice(0, 20), (p, i) => [[i < 3 && (p.score || 0) > 0 ? MEDALS[i] : String(i + 1), 'rank'], [p.name, 'name'], [String(p.words || 0), 'num'], [String(p.score || 0), 'num'], [(p.longest || '–').toUpperCase(), 'name']], emptyText);
+}
+function renderDailyBoard() {
+  if (!dailyDay) dailyDay = todayKey();
+  const todayRows = sortDay(Object.values(dailyAllData[dailyDay] || {}));
+  const past = pastDates();
+  $('#dailyNav').hidden = dailyTab !== 'past'; $('#dailyGridBox').hidden = true; $('#dailyGridBtn').hidden = dailyTab !== 'past' || !past.length;
+  if (dailyTab === 'today') {
+    $('#dailyDate').textContent = fiDate(dailyDay);
+    dayTable(todayRows, 'Kukaan ei ole vielä pelannut tämän päivän ruudukkoa. Ole ensimmäinen!');
+    $('#dailyNote').textContent = (todayRows.length ? todayRows.length + ' pelaajaa tänään. ' : '') + 'Ruudukko vaihtuu joka yö keskiyöllä. Päivän voitto ratkeaa, kun päivä päättyy.';
+  } else if (dailyTab === 'past') {
+    if (pastIdx < 0 || pastIdx >= past.length) pastIdx = past.length - 1;
+    const d = past[pastIdx];
+    $('#dailyDate').textContent = d ? fiDate(d) : '';
+    $('#dayLabel').textContent = d ? fiDate(d) : '–';
+    $('#dayPrev').disabled = pastIdx <= 0; $('#dayNext').disabled = pastIdx >= past.length - 1;
+    dayTable(d ? sortDay(Object.values(dailyAllData[d])) : [], 'Aiempia päiviä ei vielä ole. Ensimmäinen päivä näkyy täällä huomenna.');
+    $('#dailyNote').textContent = past.length ? 'Selaa päiviä nuolilla. Voit katsoa myös päivän ruudukon ja kaikki sen sanat.' : '';
+  } else {
+    $('#dailyDate').textContent = 'Kaikkien aikojen';
+    setHead('#dailyHead', [['#'], ['Pelaaja'], ['Päivävoitot', 'num'], ['Mitalit'], ['Päiviä', 'num'], ['Putki', 'num'], ['Paras', 'num']]);
+    fillBoard('#dailyBody', dailyStats().slice(0, 20), (p, i) => [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.wins), 'num'],
+      ['🥇' + p.medals[0] + ' 🥈' + p.medals[1] + ' 🥉' + p.medals[2], 'name'], [String(p.days), 'num'], [p.streak ? p.streak + ' 🔥' : '0', 'num'], [String(p.best), 'num']],
+      'Ei vielä tilastoja. Ne kertyvät päivän ruudukon tuloksista.');
+    $('#dailyNote').textContent = 'Päivävoitot ja mitalit lasketaan päättyneistä päivistä. Putki on peräkkäin pelatut päivät. Paras on korkein päivätulos.';
+  }
+  // yesterday's winners (lobby card + game menu)
+  const y = yesterdayOf(dailyDay), yRows = sortDay(Object.values(dailyAllData[y] || {})).filter(r => (r.score || 0) > 0).slice(0, 3);
+  const yText = yRows.length ? yRows.map((r, i) => MEDALS[i] + ' ' + r.name + ' ' + r.score + ' p').join('   ') : '';
+  for (const id of ['#wjYesterday', '#wjYesterdayStart']) {
+    const el = $(id); el.hidden = !yText; el.textContent = '';
+    if (yText) { const b = document.createElement('b'); b.textContent = 'Eilisen voittajat (' + fiDate(y) + ')'; const sp = document.createElement('span'); sp.textContent = yText; el.append(b, sp); }
+  }
+  // my status on the card
   const mine = dailyPlayed(), btn = $('#wjDailyBtn');
   if (mine) {
-    const rank = rows.findIndex(p => nameKey(p.name) === nameKey(DB.prefs.name || '')) + 1;
-    $('#wjDailyMine').textContent = 'Pelasit tänään: ' + mine.score + ' p' + (rank ? ' · sija ' + rank + '. / ' + rows.length : '') + '. Uusi ruudukko huomenna.';
+    const rank = todayRows.findIndex(p => nameKey(p.name) === nameKey(DB.prefs.name || '')) + 1;
+    $('#wjDailyMine').textContent = 'Pelasit tänään: ' + mine.score + ' p' + (rank ? ' · sija ' + rank + '. / ' + todayRows.length : '') + '. Uusi ruudukko huomenna.';
     btn.textContent = 'Päivän ruudukko pelattu ✓'; btn.classList.add('daily-btn-done');
   } else { $('#wjDailyMine').textContent = ''; btn.textContent = 'Päivän ruudukko ▸'; btn.classList.remove('daily-btn-done'); }
 }
+document.addEventListener('change', e => { if (e.target.name === 'dailyTab') { dailyTab = e.target.value; renderDailyBoard(); } });
+$('#dayPrev').addEventListener('click', () => { pastIdx--; renderDailyBoard(); });
+$('#dayNext').addEventListener('click', () => { pastIdx++; renderDailyBoard(); });
+$('#dailyGridBtn').addEventListener('click', async () => {
+  const past = pastDates(), d = past[pastIdx]; if (!d) return;
+  const box = $('#dailyGridBox'); box.hidden = false; box.textContent = 'Ladataan sanastoa…';
+  try { await wjLoad(); } catch (e) { box.textContent = 'Sanaston lataus epäonnistui.'; return; }
+  const grid = wjMakeGrid(5, seedRng('virra-sanajahti-' + d)), words = wjSolve(grid.split(''), 5);
+  box.textContent = '';
+  const g = document.createElement('div'); g.className = 'mini-grid';
+  [...grid].forEach(ch => { const t = document.createElement('span'); t.textContent = ch.toUpperCase(); g.appendChild(t); });
+  const info = document.createElement('div'); info.className = 'pb'; info.textContent = fiDate(d) + ': ' + words.length + ' sanaa. Pisimmät ensin:';
+  const ul = document.createElement('ul'); ul.className = 'wj-chips';
+  words.forEach(w => { const li = document.createElement('li'); li.textContent = w.toUpperCase(); ul.appendChild(li); });
+  box.append(g, info, ul);
+});
 let wordsUnsub = null, wordsRows = [];
 function subscribeWordsBoard() {
   if (wordsUnsub) { wordsUnsub(); wordsUnsub = null; }
@@ -3178,6 +3272,7 @@ Net.init().catch(err => {
   netMsg = 'Yhteyttä yhteiseen tietokantaan ei saatu: tulokset tallentuvat vain tähän selaimeen.';
 }).finally(() => {
   netReady = true;
+  subscribeDailyBoard();
   if (presUnsub) presUnsub();
   presUnsub = Net.watchPresence(all => { presAll = all; if (!$('#lobby').hidden) renderPresence(); });
   pushPresence();
