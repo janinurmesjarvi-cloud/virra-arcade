@@ -6,7 +6,7 @@
 <title>Virra Arcade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Silkscreen:wght@400;700&display=swap">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -160,6 +160,31 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .steer-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(242,182,50,.55); border: 2px solid var(--hazard); }
 .tbtn.on { background: rgba(242,182,50,.45); border-color: var(--hazard); }
 @media (prefers-reduced-motion: reduce) { .mast h1 { text-shadow: none; } }
+/* ---------- Viemärimato (LCD snake) ---------- */
+:root { --lcd: #c3cf9f; --lcd-ink: #26331a; --lcd-dim: #a9b886; --f-lcd: "Silkscreen", var(--f-data); }
+#snake { position: fixed; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 30%, rgba(90,167,154,.10), transparent 70%), var(--ink); overflow: auto; touch-action: manipulation; }
+.sn-wrap { min-height: 100%; display: grid; grid-auto-rows: max-content; gap: 14px; justify-items: center; align-content: start;
+  padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.sn-top { width: 100%; max-width: 760px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sn-top .btn { padding: 8px 14px; font-size: 14px; }
+.sn-title { font-family: var(--f-display); color: var(--hazard); font-size: 22px; }
+.sn-device { background: #1b2421; border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: inset 0 2px 0 rgba(255,255,255,.04), 0 20px 50px rgba(0,0,0,.5); max-width: 100%; }
+.sn-lcd { position: relative; background: var(--lcd); border-radius: 6px; padding: 8px; box-shadow: inset 0 0 0 2px #8f9d6c, inset 0 6px 18px rgba(0,0,0,.18); }
+.sn-hud { display: flex; justify-content: space-between; gap: 12px; font-family: var(--f-lcd); color: var(--lcd-ink); font-size: 14px; padding: 0 2px 6px; border-bottom: 2px solid var(--lcd-ink); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+#snCv { display: block; max-width: 100%; touch-action: none; }
+.sn-pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 56px); gap: 6px; }
+.sn-pad button { border: 1px solid var(--line); background: var(--slab-2); color: var(--fg); border-radius: 10px; font-size: 22px; touch-action: none; }
+.sn-pad button:active, .sn-pad button.on { background: var(--hazard); color: var(--ink); }
+.sn-pad .u { grid-column: 2; grid-row: 1; } .sn-pad .l { grid-column: 1; grid-row: 2; } .sn-pad .r { grid-column: 3; grid-row: 2; } .sn-pad .d { grid-column: 2; grid-row: 3; }
+.sn-pad .c { grid-column: 2; grid-row: 2; font-size: 14px; font-family: var(--f-data); }
+.sn-help { margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
+.sn-help kbd { font-family: var(--f-data); font-size: 12px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 1px 6px; color: var(--fg); background: var(--ink); }
+.sn-card .card-body h2 { font-family: var(--f-display); }
+.sn-score { font-family: var(--f-lcd); font-size: 44px; line-height: 1; color: var(--fg); }
+.snake-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-width: 100%; background: var(--lcd); border-bottom: 1px solid var(--line); }
+#boardGames label { font-size: 13px; }
+
 /* multiplayer */
 .hud .pos { font-family: var(--f-display); font-size: 20px; color: var(--fg); }
 .standings { list-style: none; margin: 8px 0 0; padding: 6px 8px; display: grid; gap: 2px; background: rgba(12,19,17,.6); border-radius: 4px; font-size: 13px; min-width: 12em; }
@@ -195,6 +220,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
     </header>
 
     <div class="grid">
+      <div class="col">
       <article class="panel game-card">
         <div class="previews" id="previews"></div>
         <div class="panel-body">
@@ -210,17 +236,36 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         </div>
       </article>
 
+      <article class="panel snake-card">
+        <canvas id="snPreview" width="600" height="400" role="img" aria-label="Viemärimato-pelin näyttö"></canvas>
+        <div class="panel-body">
+          <div class="eyebrow">Peli 02</div>
+          <h2>Viemärimato</h2>
+          <p style="margin:0;color:var(--muted)">Vanhan kännykän matopeli viemärissä. Syö, kasva ja nappaa torakat bonuspisteiksi, mutta älä törmää seinään tai omaan häntääsi.</p>
+          <div class="meta">
+            <span class="chip">Yksinpeli</span>
+            <span class="chip">Tasot 1–9</span>
+            <span class="chip">← ↑ → ↓ / pyyhkäisy</span>
+          </div>
+          <div><a class="btn btn-go" href="#viemarimato" id="snPlayBtn">Pelaa ▸</a></div>
+        </div>
+      </article>
+      </div>
+
       <div class="col">
       <section class="panel" aria-labelledby="boardTitle">
         <div class="panel-body">
           <div class="board-head">
             <h2 id="boardTitle">Tulostaulukko</h2>
-            <small>Viemäri Rally</small>
+          </div>
+          <div class="seg tabs" id="boardGames" role="radiogroup" aria-label="Peli">
+            <input type="radio" name="boardGame" id="bg-rally" value="rally" checked><label for="bg-rally">Viemäri Rally</label>
+            <input type="radio" name="boardGame" id="bg-snake" value="snake"><label for="bg-snake">Viemärimato</label>
           </div>
           <div class="seg tabs" id="boardTabs" role="radiogroup" aria-label="Rata"></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>#</th><th>Kuljettaja</th><th class="num">Voitot</th><th class="num">Paras kierros</th></tr></thead>
+              <thead id="boardHead"><tr><th>#</th><th>Kuljettaja</th><th class="num">Voitot</th><th class="num">Paras kierros</th></tr></thead>
               <tbody id="boardBody"></tbody>
             </table>
           </div>
@@ -240,7 +285,69 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       </div>
     </div>
 
-    <div class="soon"><div><strong>Peli 02</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
+    <div class="soon"><div><strong>Peli 03</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
+  </div>
+</div>
+
+<!-- =============== VIEMÄRIMATO =============== -->
+<div id="snake" hidden>
+  <div class="sn-wrap">
+    <header class="sn-top">
+      <a class="btn btn-ghost" href="#">← Pelisali</a>
+      <div class="sn-title">Viemärimato</div>
+      <button class="iconbtn" id="snMute" aria-label="Ääni päälle tai pois">🔊</button>
+    </header>
+    <div class="sn-device">
+      <div class="sn-lcd">
+        <div class="sn-hud"><span id="snScore">0000</span><span id="snLevel">TASO 1</span><span id="snBest">ENN 0</span></div>
+        <canvas id="snCv"></canvas>
+      </div>
+    </div>
+    <div class="sn-pad" id="snPad" hidden>
+      <button class="u" data-d="up" aria-label="Ylös">▲</button>
+      <button class="l" data-d="left" aria-label="Vasemmalle">◀</button>
+      <button class="c" data-d="pause" aria-label="Tauko">❚❚</button>
+      <button class="r" data-d="right" aria-label="Oikealle">▶</button>
+      <button class="d" data-d="down" aria-label="Alas">▼</button>
+    </div>
+    <p class="sn-help" id="snHelp"><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> ohjaus · <kbd>P</kbd> tauko · <kbd>Enter</kbd> uusi peli · <kbd>M</kbd> ääni</p>
+  </div>
+
+  <div class="overlay" id="snStart">
+    <form class="card sn-card" id="snForm" autocomplete="off">
+      <div class="hazard-band"></div>
+      <div class="card-body">
+        <h2>Viemärimato</h2>
+        <p class="sub">Syö · kasva · älä törmää</p>
+        <div class="field">
+          <label for="snName">Pelaajan nimi</label>
+          <input type="text" id="snName" maxlength="16" placeholder="esim. Pena" required>
+          <div class="err" id="snNameErr" hidden>Kirjoita nimi, jolla tulokset tallennetaan.</div>
+        </div>
+        <div class="keys">
+          <div>Ruoka: pisteitä tason verran. Taso ja vauhti nousevat viiden ruoan välein.</div>
+          <div>Torakka: bonuspisteitä, jos ehdit syödä sen ennen kuin se katoaa.</div>
+        </div>
+        <div class="pb" id="snPb"></div>
+        <div class="actions">
+          <button type="submit" class="btn btn-go">Aloita</button>
+          <a class="btn btn-ghost" href="#">← Pelisali</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="overlay" id="snOver" hidden>
+    <div class="card sn-card"><div class="hazard-band"></div><div class="card-body">
+      <h2 id="snOverTitle">Peli päättyi</h2>
+      <span class="badge" id="snRec" hidden>Uusi ennätys!</span>
+      <div class="sn-score" id="snOverScore">0</div>
+      <div class="pb" id="snOverInfo"></div>
+      <div class="actions">
+        <button class="btn btn-go" id="snAgain">Pelaa uudelleen</button>
+        <a class="btn btn-ghost" href="#">Pelisali</a>
+      </div>
+    </div></div>
   </div>
 </div>
 
@@ -601,6 +708,10 @@ function localBoardRows(tid) {
   const d = loadDB();
   return Object.values(d.players || {}).map(p => ({ name: p.name, ...(p.tracks && p.tracks[tid] || {}) }));
 }
+function localScoreRows(game) {
+  const d = loadDB();
+  return Object.values(d.players || {}).map(p => ({ name: p.name, ...(p.games && p.games[game] || {}) }));
+}
 function withTimeout(pr, ms) { return Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
 
 function FirebaseNet(cfg) {
@@ -626,6 +737,18 @@ function FirebaseNet(cfg) {
     cur.name = name; cur.races = (cur.races || 0) + 1; cur.wins = cur.wins || 0;
     if (res.bestLap != null && (cur.bestLap == null || res.bestLap < cur.bestLap)) cur.bestLap = res.bestLap;
     if (res.won) cur.wins += 1;
+    cur.updated = self.serverNow();
+    return cur;
+  }).catch(e => console.warn('tulos', e));
+  self.watchScores = (game, cb) => {
+    const r = db.ref(game + '/board'), h = s => cb(Object.values(s.val() || {}));
+    r.on('value', h, () => cb([]));
+    return () => r.off('value', h);
+  };
+  self.submitScore = (game, name, score) => db.ref(game + '/board/' + nameKey(name)).transaction(cur => {
+    cur = cur || { name, best: 0, games: 0 };
+    cur.name = name; cur.games = (cur.games || 0) + 1;
+    if (score > (cur.best || 0)) cur.best = score;
     cur.updated = self.serverNow();
     return cur;
   }).catch(e => console.warn('tulos', e));
@@ -698,6 +821,8 @@ function LocalNet() {
   self.serverNow = () => Date.now();
   self.watchBoard = (tid, f) => { const run = () => f(localBoardRows(tid)); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
   self.submitResult = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
+  self.watchScores = (game, f) => { const run = () => f(localScoreRows(game)); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
+  self.submitScore = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
   self.joinRoom = (tid, m, f) => {
     self.leaveRoom();
     track = tid; cb = f; me = Object.assign({}, m, { t: Date.now() }); room = { state: null, players: {}, winner: null };
@@ -762,6 +887,7 @@ function whereText(p) {
     case 'rally-lobby': return ['Kisa-aulassa · ' + (tr || ''), ''];
     case 'rally-race': return ['Ajaa kisaa · ' + (tr || ''), 'race'];
     case 'rally-solo': return ['Harjoittelee · ' + (tr || ''), ''];
+    case 'snake': return ['Pelaa Viemärimatoa', 'race'];
     default: return ['Pelisalissa', ''];
   }
 }
@@ -788,7 +914,7 @@ function renderPresence() {
     ul.appendChild(li);
   }
 }
-setInterval(() => { if ($('#game').hidden) renderPresence(); }, 15000);
+setInterval(() => { if (!$('#lobby').hidden) renderPresence(); }, 15000);
 
 /* ================= Lobby ================= */
 const thumbs = {};
@@ -823,12 +949,43 @@ function buildLobbyTracks() {
 }
 let boardTrack = () => (document.querySelector('input[name=boardTrack]:checked') || { value: TRACKS[0].id }).value;
 let boardUnsub = null, boardRows = [];
+const boardGame = () => (document.querySelector('input[name=boardGame]:checked') || { value: 'rally' }).value;
 function subscribeBoard() {
   if (boardUnsub) { boardUnsub(); boardUnsub = null; }
+  $('#boardTabs').hidden = boardGame() !== 'rally';
+  boardRows = [];
   if (!netReady) { renderBoard(); return; }
-  boardUnsub = Net.watchBoard(boardTrack(), rows => { boardRows = rows; renderBoard(); });
+  boardUnsub = boardGame() === 'snake'
+    ? Net.watchScores('snake', rows => { boardRows = rows; renderBoard(); })
+    : Net.watchBoard(boardTrack(), rows => { boardRows = rows; renderBoard(); });
+}
+function setBoardHead(cols) {
+  const tr = document.createElement('tr');
+  cols.forEach(([t, cl]) => { const th = document.createElement('th'); th.textContent = t; if (cl) th.className = cl; tr.appendChild(th); });
+  $('#boardHead').textContent = ''; $('#boardHead').appendChild(tr);
+}
+function renderSnakeBoard() {
+  const body = $('#boardBody'); body.textContent = '';
+  setBoardHead([['#'], ['Pelaaja'], ['Pelit', 'num'], ['Ennätys', 'num']]);
+  $('#boardNote').textContent = !netReady ? 'Yhdistetään tulostaulukkoon…' : Net.kind === 'firebase'
+    ? 'Ennätys on parhaat pisteet yhdestä pelistä.' : (netMsg || 'Yhteistä tietokantaa ei ole kytketty: tulokset tallentuvat vain tähän selaimeen.');
+  const rows = boardRows.filter(p => p && p.name && p.best > 0).sort((a, b) => b.best - a.best).slice(0, 10);
+  if (!rows.length) {
+    const tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = 4; td.className = 'empty'; td.textContent = 'Ei vielä tuloksia. Pelaa ensimmäinen peli, niin nimesi nousee tänne.';
+    tr.appendChild(td); body.appendChild(tr); return;
+  }
+  rows.forEach((p, i) => {
+    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
+    for (const [t, cl] of [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.games || 0), 'num'], [String(p.best), 'num']]) {
+      const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
 }
 function renderBoard() {
+  if (boardGame() === 'snake') return renderSnakeBoard();
+  setBoardHead([['#'], ['Kuljettaja'], ['Voitot', 'num'], ['Paras kierros', 'num']]);
   const body = $('#boardBody'); body.textContent = '';
   $('#boardNote').textContent = !netReady ? 'Yhdistetään tulostaulukkoon…' : Net.kind === 'firebase'
     ? 'Yhteinen tulostaulukko. Voitot tulevat kisa-aulan kisoista, joissa on vähintään kaksi kuljettajaa.'
@@ -1149,6 +1306,7 @@ document.addEventListener('change', e => {
   if (e.target.name === 'laps') updateSetupPb();
   if (e.target.name === 'track') { updateSetupPb(); settings.track = e.target.value; if (state === 'menu') resetRace(); }
   if (e.target.name === 'boardTrack') { DB.prefs.boardTrack = e.target.value; saveDB(DB); subscribeBoard(); }
+  if (e.target.name === 'boardGame') { DB.prefs.boardGame = e.target.value; saveDB(DB); subscribeBoard(); }
 });
 function pause() {
   if (state !== 'race' && state !== 'countdown') return;
@@ -1567,13 +1725,235 @@ function frame(t) {
   updateEngine(Math.min(1, Math.hypot(car.vx, car.vy) / MAX), car.throttle || 0);
 }
 
+/* ================= Viemärimato ================= */
+const SN_COLS = 24, SN_ROWS = 16, SN_FOOD_PER_LEVEL = 5;
+const SN_BUG = ['#..#', '.##.', '####', '#..#'];
+const SN_FOOD = ['.#.', '#.#', '.#.'];
+const snCv = $('#snCv'), snCtx = snCv.getContext('2d');
+let sn = null, snCell = 16, snRaf = 0, snLast = 0, snState = 'menu';
+const SN_DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+function snNew() {
+  const y = Math.floor(SN_ROWS / 2);
+  const g = { body: [[8, y], [7, y], [6, y], [5, y]], dir: [1, 0], queue: [], grow: 0, eaten: 0, score: 0, level: 1,
+    food: null, bug: null, acc: 0, flash: 0 };
+  g.food = snFree(g);
+  return g;
+}
+const snStepMs = g => 165 - (g.level - 1) * 13;
+function snFree(g) {
+  const used = new Set(g.body.map(([x, y]) => x + ',' + y));
+  if (g.food) used.add(g.food.join()); if (g.bug) used.add(g.bug.x + ',' + g.bug.y);
+  const free = [];
+  for (let y = 0; y < SN_ROWS; y++) for (let x = 0; x < SN_COLS; x++) if (!used.has(x + ',' + y)) free.push([x, y]);
+  return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+function snTurn(name) {
+  if (snState !== 'play' || !sn) return;
+  const d = SN_DIRS[name]; if (!d) return;
+  const last = sn.queue.length ? sn.queue[sn.queue.length - 1] : sn.dir;
+  if ((d[0] === last[0] && d[1] === last[1]) || (d[0] === -last[0] && d[1] === -last[1])) return;
+  if (sn.queue.length < 3) sn.queue.push(d);
+}
+function snStep() {
+  const g = sn;
+  if (g.queue.length) g.dir = g.queue.shift();
+  const [hx, hy] = g.body[0], nx = hx + g.dir[0], ny = hy + g.dir[1];
+  const tailMoves = g.grow === 0;
+  const hitsSelf = g.body.some(([x, y], i) => x === nx && y === ny && !(tailMoves && i === g.body.length - 1));
+  if (nx < 0 || ny < 0 || nx >= SN_COLS || ny >= SN_ROWS || hitsSelf) return snGameOver(false);
+  g.body.unshift([nx, ny]);
+  if (g.food && nx === g.food[0] && ny === g.food[1]) {
+    g.score += g.level; g.eaten++; g.grow += 1;
+    g.level = Math.min(9, 1 + Math.floor(g.eaten / SN_FOOD_PER_LEVEL));
+    g.food = null; g.food = snFree(g);
+    beep(g.eaten % SN_FOOD_PER_LEVEL ? 990 : 1320, 0.05, 0.08);
+    if (g.eaten % SN_FOOD_PER_LEVEL === 0 && !g.bug) { const c = snFree(g); if (c) g.bug = { x: c[0], y: c[1], ttl: 36 }; }
+  } else if (g.bug && nx === g.bug.x && ny === g.bug.y) {
+    const pts = 5 * g.level + Math.ceil(g.bug.ttl / 2);
+    g.score += pts; g.bug = null; g.flash = 0.5;
+    beep(1320, 0.08, 0.09); setTimeout(() => beep(1760, 0.1, 0.09), 80);
+  }
+  if (g.grow > 0) g.grow--; else g.body.pop();
+  if (g.bug && --g.bug.ttl <= 0) g.bug = null;
+  if (!g.food && !g.bug) return snGameOver(true);
+  snHud();
+}
+function snHud() {
+  if (!sn) return;
+  $('#snScore').textContent = String(sn.score).padStart(4, '0');
+  $('#snLevel').textContent = sn.bug ? 'TORAKKA ' + Math.ceil(sn.bug.ttl / 2) : 'TASO ' + sn.level;
+  const me = snStats(); $('#snBest').textContent = 'ENN ' + Math.max(me.best || 0, snState === 'play' ? 0 : 0);
+}
+function snStats() { const p = DB.players[keyOf(DB.prefs.name || '')]; return (p && p.games && p.games.snake) || { best: 0, games: 0 }; }
+
+function snGameOver(won) {
+  snState = 'over';
+  beep(won ? 880 : 130, won ? 0.3 : 0.45, 0.14, won ? 'square' : 'sawtooth');
+  const name = (DB.prefs.name || '').trim(), score = sn.score;
+  DB = Object.assign(loadDB(), { prefs: DB.prefs }); DB.players = DB.players || {};
+  const k = keyOf(name);
+  const pp = DB.players[k] || (DB.players[k] = { name, tracks: {} });
+  pp.name = name; pp.games = pp.games || {};
+  const st = pp.games.snake || (pp.games.snake = { best: 0, games: 0 });
+  const prev = st.best || 0;
+  st.games = (st.games || 0) + 1; if (score > prev) st.best = score;
+  saveDB(DB);
+  Net.submitScore('snake', name, score);
+  setTimeout(() => {
+    if (snState !== 'over') return;
+    $('#snOverTitle').textContent = won ? 'Viemäri täynnä!' : 'Peli päättyi';
+    $('#snOverScore').textContent = score + ' p';
+    $('#snRec').hidden = !(score > prev && score > 0);
+    $('#snOverInfo').textContent = 'Taso ' + sn.level + ' · mato ' + sn.body.length + ' palaa · ennätyksesi ' + Math.max(prev, score) + ' p';
+    $('#snOver').hidden = false; $('#snAgain').focus();
+  }, 700);
+  snHud();
+}
+
+function snStart() {
+  initAudio(); if (AC && AC.state === 'suspended') AC.resume();
+  sn = snNew(); snState = 'play';
+  $('#snStart').hidden = true; $('#snOver').hidden = true;
+  setWhere('snake'); snHud();
+}
+function snPause() {
+  if (snState === 'play') { snState = 'pause'; } else if (snState === 'pause') { snState = 'play'; snLast = performance.now(); }
+}
+
+function snLayout() {
+  const pad = !$('#snPad').hidden ? 3 * 56 + 2 * 6 + 14 : 0;
+  const availW = Math.min(window.innerWidth - 32 - 46, 760 - 46);
+  const availH = window.innerHeight - 70 - 46 - 34 - pad - 50;
+  snCell = Math.max(8, Math.floor(Math.min(availW / SN_COLS, availH / SN_ROWS)));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  snCv.width = SN_COLS * snCell * dpr; snCv.height = SN_ROWS * snCell * dpr;
+  snCv.style.width = SN_COLS * snCell + 'px'; snCv.style.height = SN_ROWS * snCell + 'px';
+  snCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', () => { if (!$('#snake').hidden) snLayout(); });
+
+function snPattern(c, pat, x, y, cell, ink) {
+  const rows = pat.length, cols = pat[0].length, px = (cell - 2) / Math.max(rows, cols);
+  const ox = x * cell + 1 + ((cell - 2) - cols * px) / 2, oy = y * cell + 1 + ((cell - 2) - rows * px) / 2;
+  c.fillStyle = ink;
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) if (pat[r][q] === '#') c.fillRect(ox + q * px, oy + r * px, Math.ceil(px), Math.ceil(px));
+}
+function snDraw(c, cell, g, t) {
+  const W = SN_COLS * cell, H = SN_ROWS * cell, ink = '#26331a';
+  c.fillStyle = '#c3cf9f'; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(38,51,26,0.06)';
+  for (let y = 0; y < SN_ROWS; y++) for (let x = 0; x < SN_COLS; x++) c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+  if (!g) return;
+  const dead = snState === 'over' && Math.floor(t / 250) % 2 === 0;
+  if (g.food) snPattern(c, SN_FOOD, g.food[0], g.food[1], cell, ink);
+  if (g.bug && (g.bug.ttl > 10 || Math.floor(t / 150) % 2)) snPattern(c, SN_BUG, g.bug.x, g.bug.y, cell, ink);
+  if (!dead) {
+    c.fillStyle = ink;
+    g.body.forEach(([x, y], i) => {
+      c.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+      const n = g.body[i + 1];
+      if (n) { // bridge the gap to the next segment
+        const bx = Math.min(x, n[0]), by = Math.min(y, n[1]);
+        if (n[0] !== x) c.fillRect(bx * cell + cell - 1, y * cell + 2, 2, cell - 4);
+        else c.fillRect(x * cell + 2, by * cell + cell - 1, cell - 4, 2);
+      }
+    });
+    const [hx, hy] = g.body[0], e = Math.max(2, Math.round(cell / 6));
+    c.fillStyle = '#c3cf9f';
+    const ex = hx * cell + cell / 2 + g.dir[0] * cell / 5 - e / 2 + g.dir[1] * cell / 6, ey = hy * cell + cell / 2 + g.dir[1] * cell / 5 - e / 2 - g.dir[0] * cell / 6;
+    c.fillRect(Math.round(ex), Math.round(ey), e, e);
+  }
+  if (g.flash > 0) { c.fillStyle = 'rgba(38,51,26,' + (g.flash * 0.5).toFixed(2) + ')'; c.fillRect(0, 0, W, H); }
+  if (snState === 'pause') {
+    c.fillStyle = 'rgba(195,207,159,0.8)'; c.fillRect(0, H / 2 - cell * 1.5, W, cell * 3);
+    c.fillStyle = ink; c.font = '700 ' + Math.round(cell * 1.4) + 'px Silkscreen, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('TAUKO', W / 2, H / 2);
+  }
+}
+function snFrame(t) {
+  snRaf = requestAnimationFrame(snFrame);
+  const dt = Math.min(250, t - snLast || 0); snLast = t;
+  if (snState === 'play' && sn) {
+    sn.acc += dt;
+    let guard = 0;
+    while (snState === 'play' && sn.acc >= snStepMs(sn) && guard++ < 5) { sn.acc -= snStepMs(sn); snStep(); }
+  }
+  if (sn && sn.flash > 0) sn.flash = Math.max(0, sn.flash - dt / 1000);
+  snDraw(snCtx, snCell, sn, t);
+}
+function drawSnakePreview() {
+  const cv = $('#snPreview'), c = cv.getContext('2d'), cell = cv.width / SN_COLS;
+  const g = { body: [], dir: [1, 0], food: [17, 5], bug: { x: 20, y: 11, ttl: 30 }, flash: 0 };
+  const path = [[14, 8], [13, 8], [12, 8], [11, 8], [10, 8], [10, 9], [10, 10], [9, 10], [8, 10], [7, 10], [6, 10], [6, 9], [6, 8], [6, 7], [6, 6], [5, 6], [4, 6]];
+  g.body = path; snDraw(c, cell, g, 1000);
+}
+function openSnake() {
+  $('#snPad').hidden = !isTouch;
+  $('#snHelp').hidden = isTouch;
+  snLayout();
+  sn = null; snState = 'menu';
+  $('#snOver').hidden = true; $('#snStart').hidden = false;
+  $('#snName').value = DB.prefs.name || '';
+  const st = snStats();
+  $('#snPb').textContent = st.best ? 'Ennätyksesi: ' + st.best + ' p · pelejä ' + st.games : '';
+  $('#snBest').textContent = 'ENN ' + (st.best || 0); $('#snScore').textContent = '0000'; $('#snLevel').textContent = 'TASO 1';
+  setWhere('snake');
+  if (!snRaf) { snLast = performance.now(); snRaf = requestAnimationFrame(snFrame); }
+  setTimeout(() => ($('#snName').value ? $('#snForm').querySelector('button[type=submit]') : $('#snName')).focus(), 30);
+}
+function closeSnake() { if (snRaf) cancelAnimationFrame(snRaf); snRaf = 0; snState = 'menu'; }
+
+$('#snForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#snName').value.trim();
+  if (!name) { $('#snNameErr').hidden = false; $('#snName').focus(); return; }
+  $('#snNameErr').hidden = true;
+  DB.prefs.name = name; saveDB(DB);
+  snStart();
+});
+$('#snAgain').addEventListener('click', snStart);
+$('#snMute').addEventListener('click', () => { initAudio(); setMuted(!muted); $('#snMute').textContent = muted ? '🔇' : '🔊'; });
+window.addEventListener('keydown', e => {
+  if ($('#snake').hidden || e.target.tagName === 'INPUT') return;
+  const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
+  if (map[e.key]) { e.preventDefault(); snTurn(map[e.key]); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'p' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); snPause(); }
+  else if (e.key === 'Enter' && snState === 'over' && !$('#snOver').hidden) { e.preventDefault(); snStart(); }
+  else if (k === 'm') { initAudio(); setMuted(!muted); $('#snMute').textContent = muted ? '🔇' : '🔊'; }
+});
+document.querySelectorAll('#snPad button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); b.dataset.d === 'pause' ? snPause() : snTurn(b.dataset.d); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+// swipe anywhere on the game screen
+let snSwipe = null;
+$('#snake').addEventListener('pointerdown', e => { if (e.target.closest('button, a, input, .card')) return; snSwipe = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+$('#snake').addEventListener('pointermove', e => {
+  if (!snSwipe || e.pointerId !== snSwipe.id) return;
+  const dx = e.clientX - snSwipe.x, dy = e.clientY - snSwipe.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+  snTurn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  snSwipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
+});
+['pointerup', 'pointercancel'].forEach(ev => $('#snake').addEventListener(ev, () => { snSwipe = null; }));
+window.__mato = () => ({ sn, snState, turn: snTurn, step: snStep });
+
 /* ================= Routing ================= */
 function route() {
-  const inGame = location.hash === '#viemari-rally';
-  $('#lobby').hidden = inGame;
+  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#viemarimato';
+  $('#lobby').hidden = inGame || inSnake;
   $('#game').hidden = !inGame;
-  document.body.style.overflow = inGame ? 'hidden' : '';
-  if (inGame) {
+  $('#snake').hidden = !inSnake;
+  document.body.style.overflow = inGame || inSnake ? 'hidden' : '';
+  if (!inSnake) closeSnake();
+  if (inSnake) {
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+    state = 'menu'; leaveMp();
+    if (eng) updateEngine(0, 0);
+    openSnake();
+  } else if (inGame) {
     $('#touchL').hidden = !isTouch; $('#touchR').hidden = !isTouch;
     readSafe(); resize(); openSetup();
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -1590,7 +1970,8 @@ function route() {
 }
 window.__viemari = () => ({ car, race, P, N, keys, state, mp, room, remotes, net: Net });
 window.addEventListener('hashchange', route);
-makeThumbs(); buildLobbyTracks();
+makeThumbs(); buildLobbyTracks(); drawSnakePreview();
+{ const bg = document.getElementById('bg-' + (DB.prefs.boardGame || 'rally')); if (bg) bg.checked = true; }
 loadTrack(settings.track); resetRace();
 route();
 Net.init().catch(err => {
@@ -1600,9 +1981,9 @@ Net.init().catch(err => {
 }).finally(() => {
   netReady = true;
   if (presUnsub) presUnsub();
-  presUnsub = Net.watchPresence(all => { presAll = all; if ($('#game').hidden) renderPresence(); });
+  presUnsub = Net.watchPresence(all => { presAll = all; if (!$('#lobby').hidden) renderPresence(); });
   pushPresence();
-  if ($('#game').hidden) subscribeBoard();
+  if (!$('#lobby').hidden) subscribeBoard();
   else if (!$('#ovSetup').hidden) { $('#mpBtn').disabled = false; $('#mpBtn').textContent = 'Kisa-aulaan'; }
 });
 })();

@@ -6,6 +6,20 @@
       ".read": "auth != null",
       "$uid": { ".write": "auth != null && auth.uid === $uid" }
     },
+    "snake": {
+      "board": {
+        ".read": true,
+        "$player": {
+          ".write": "auth != null && newData.exists()",
+          ".validate": "newData.hasChildren(['name', 'best', 'games'])",
+          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+          "best": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+          "games": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "updated": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
     "rally": {
       "board": {
         ".read": true,
