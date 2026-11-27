@@ -160,6 +160,16 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .steer-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(242,182,50,.55); border: 2px solid var(--hazard); }
 .tbtn.on { background: rgba(242,182,50,.45); border-color: var(--hazard); }
 @media (prefers-reduced-motion: reduce) { .mast h1 { text-shadow: none; } }
+/* ---------- player name ---------- */
+.who { color: var(--muted); font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.mast .who { margin-top: 10px; }
+.who b { color: var(--fg); font-size: 17px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--water); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 14px; }
+.linkbtn:hover { color: var(--fg); }
+.gate { position: fixed; z-index: 50; background: rgba(7,11,10,.85); }
+.gate-text { margin: -4px 0 0; color: var(--muted); font-size: 15px; }
+.gate-note { margin: 0; font-size: 13px; color: var(--hazard); }
+
 /* ---------- Snake (LCD) ---------- */
 :root { --lcd: #c3cf9f; --lcd-ink: #26331a; --lcd-dim: #a9b886; --f-lcd: "Silkscreen", var(--f-data); }
 #snake .overlay { padding-top: calc(70px + env(safe-area-inset-top, 0px)); }
@@ -223,6 +233,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       <div class="eyebrow">Pelisali · Taukotila</div>
       <h1>Virra Arcade</h1>
       <p>Lyhyitä pelejä kahvitauolle. Jokaisella pelillä on oma tulostaulukkonsa, ja ykkössija ratkeaa kaikkien aikojen parhaalla tuloksella.</p>
+      <div class="who" id="whoBar" hidden>Pelaaja: <b id="whoName"></b> <button type="button" class="linkbtn" data-rename>Vaihda nimeä</button></div>
     </header>
 
     <section class="panel here-panel" aria-labelledby="hereTitle">
@@ -306,6 +317,27 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
   </div>
 </div>
 
+<!-- =============== NAME GATE =============== -->
+<div class="overlay gate" id="nameGate" hidden>
+  <form class="card" id="gateForm" autocomplete="off">
+    <div class="hazard-band"></div>
+    <div class="card-body">
+      <h2 id="gateTitle">Tervetuloa pelisaliin</h2>
+      <p class="gate-text">Kirjoita nimesi. Se näkyy tulostaulukoissa ja Paikalla nyt -listassa. Tämä laite muistaa nimen, joten sitä ei kysytä uudelleen.</p>
+      <div class="field">
+        <label for="gateName">Nimi</label>
+        <input type="text" id="gateName" maxlength="16" placeholder="esim. Pena" required>
+        <div class="err" id="gateErr" hidden>Kirjoita nimi.</div>
+      </div>
+      <p class="gate-note" id="gateNote" hidden>Huom: aiemmat tuloksesi jäävät tulostaulukkoon vanhalla nimellä. Uudella nimellä aloitat puhtaalta pöydältä.</p>
+      <div class="actions">
+        <button type="submit" class="btn btn-go">Jatka</button>
+        <button type="button" class="btn btn-ghost" id="gateCancel" hidden>Peruuta</button>
+      </div>
+    </div>
+  </form>
+</div>
+
 <!-- =============== VIEMÄRIMATO =============== -->
 <div id="snake" hidden>
   <div class="sn-wrap">
@@ -340,9 +372,8 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         <h2>Snake</h2>
         <p class="sub">Syö · kasva · älä törmää</p>
         <div class="field">
-          <label for="snName">Pelaajan nimi</label>
-          <input type="text" id="snName" maxlength="16" placeholder="esim. Pena" required>
-          <div class="err" id="snNameErr" hidden>Kirjoita nimi, jolla tulokset tallennetaan.</div>
+          <span class="lbl">Pelaaja</span>
+          <div class="who"><b class="whoName"></b> <button type="button" class="linkbtn" data-rename>Vaihda nimeä</button></div>
         </div>
         <div class="keys">
           <div>Ruoka: pisteitä tason verran. Taso ja vauhti nousevat viiden ruoan välein.</div>
@@ -412,9 +443,8 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <div class="seg tracks" id="trackPick"></div>
         </div>
         <div class="field">
-          <label for="nameIn">Kuljettajan nimi</label>
-          <input type="text" id="nameIn" maxlength="16" placeholder="esim. Pena" required>
-          <div class="err" id="nameErr" hidden>Kirjoita nimi, jolla tulokset tallennetaan.</div>
+          <span class="lbl">Kuljettaja</span>
+          <div class="who"><b class="whoName"></b> <button type="button" class="linkbtn" data-rename>Vaihda nimeä</button></div>
         </div>
         <div class="field">
           <span class="lbl">Auton väri</span>
@@ -1245,7 +1275,7 @@ function buildColors() {
   });
 }
 function updateSetupPb() {
-  const pl = stat($('#nameIn').value || '', selectedTrack());
+  const pl = stat(DB.prefs.name || '', selectedTrack());
   const el = $('#setupPb');
   if (pl && pl.bestLap != null) {
     el.innerHTML = '';
@@ -1279,10 +1309,9 @@ function openSetup() {
   $('#ovSetup').hidden = false;
   $('#mpBtn').disabled = !netReady; $('#mpBtn').textContent = netReady ? 'Kisa-aulaan' : 'Yhdistetään…';
   $('#hud').hidden = true; $('#speedo').hidden = true; $('#countdown').hidden = true; $('#toast').hidden = true;
-  $('#nameIn').value = DB.prefs.name || '';
   const lp = document.getElementById('laps' + (DB.prefs.laps || 3)); if (lp) lp.checked = true;
   buildTrackPick(); buildColors(); updateSetupPb();
-  setTimeout(() => ($('#nameIn').value ? (netReady ? $('#mpBtn') : $('#startBtn')) : $('#nameIn')).focus(), 30);
+  setTimeout(() => { if ($('#nameGate').hidden) (netReady ? $('#mpBtn') : $('#startBtn')).focus(); }, 30);
 }
 
 function startRace() {
@@ -1302,14 +1331,12 @@ let lastCd = 4;
 
 $('#setupForm').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#nameIn').value.trim();
-  if (!name) { $('#nameErr').hidden = false; $('#nameIn').focus(); return; }
-  $('#nameErr').hidden = true;
+  const name = (DB.prefs.name || '').trim();
+  if (!name) { askName(); return; }
   settings = { name, color: (document.querySelector('input[name=color]:checked') || { value: COLORS[0] }).value, laps: selectedLaps(), track: selectedTrack() };
   DB.prefs.name = name; DB.prefs.color = settings.color; DB.prefs.laps = settings.laps; DB.prefs.track = settings.track; saveDB(DB);
   if (e.submitter && e.submitter.value === 'mp') enterLobby(); else startRace();
 });
-$('#nameIn').addEventListener('input', () => { $('#nameErr').hidden = true; updateSetupPb(); });
 document.addEventListener('change', e => {
   if (e.target.name === 'laps') updateSetupPb();
   if (e.target.name === 'track') { updateSetupPb(); settings.track = e.target.value; if (state === 'menu') resetRace(); }
@@ -1964,22 +1991,18 @@ function openSnake() {
   snLayout();
   sn = null; snState = 'menu';
   $('#snOver').hidden = true; $('#snStart').hidden = false;
-  $('#snName').value = DB.prefs.name || '';
   const st = snStats();
   $('#snPb').textContent = st.best ? 'Ennätyksesi: ' + st.best + ' p · pelejä ' + st.games : '';
   $('#snBest').textContent = 'ENN ' + (st.best || 0); $('#snScore').textContent = '0000'; $('#snLevel').textContent = 'TASO 1';
   setWhere('snake');
   if (!snRaf) { snLast = performance.now(); snRaf = requestAnimationFrame(snFrame); }
-  setTimeout(() => ($('#snName').value ? $('#snForm').querySelector('button[type=submit]') : $('#snName')).focus(), 30);
+  setTimeout(() => { if ($('#nameGate').hidden) $('#snForm').querySelector('button[type=submit]').focus(); }, 30);
 }
 function closeSnake() { if (snRaf) cancelAnimationFrame(snRaf); snRaf = 0; snState = 'menu'; musStop(); }
 
 $('#snForm').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#snName').value.trim();
-  if (!name) { $('#snNameErr').hidden = false; $('#snName').focus(); return; }
-  $('#snNameErr').hidden = true;
-  DB.prefs.name = name; saveDB(DB);
+  if (!(DB.prefs.name || '').trim()) { askName(); return; }
   snStart();
 });
 $('#snAgain').addEventListener('click', snStart);
@@ -2013,8 +2036,37 @@ $('#snake').addEventListener('pointermove', e => {
 ['pointerup', 'pointercancel'].forEach(ev => $('#snake').addEventListener(ev, () => { snSwipe = null; }));
 window.__mato = () => ({ sn, snState, turn: snTurn, step: snStep, mus: MUS, ac: AC });
 
+/* ================= Player name ================= */
+function showName() {
+  const n = (DB.prefs.name || '').trim();
+  $('#whoBar').hidden = !n; $('#whoName').textContent = n;
+  document.querySelectorAll('.whoName').forEach(el => el.textContent = n || '–');
+}
+function askName() {
+  const has = !!(DB.prefs.name || '').trim();
+  $('#gateTitle').textContent = has ? 'Vaihda nimeä' : 'Tervetuloa pelisaliin';
+  $('#gateCancel').hidden = !has; $('#gateNote').hidden = !has; $('#gateErr').hidden = true;
+  $('#gateName').value = DB.prefs.name || '';
+  $('#nameGate').hidden = false;
+  setTimeout(() => { $('#gateName').focus(); $('#gateName').select(); }, 30);
+}
+$('#gateForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#gateName').value.trim().slice(0, 16);
+  if (!name) { $('#gateErr').hidden = false; $('#gateName').focus(); return; }
+  DB.prefs.name = name; saveDB(DB);
+  settings.name = name;
+  $('#nameGate').hidden = true;
+  showName(); pushPresence(); renderPresence(); updateSetupPb();
+  if (!$('#snake').hidden) { const st = snStats(); $('#snPb').textContent = st.best ? 'Ennätyksesi: ' + st.best + ' p · pelejä ' + st.games : ''; $('#snBest').textContent = 'ENN ' + (st.best || 0); }
+});
+$('#gateCancel').addEventListener('click', () => { $('#nameGate').hidden = true; });
+document.addEventListener('click', e => { if (e.target.closest('[data-rename]')) askName(); });
+function ensureName() { showName(); if (!(DB.prefs.name || '').trim()) askName(); }
+
 /* ================= Routing ================= */
 function route() {
+  ensureName();
   const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato';
   $('#lobby').hidden = inGame || inSnake;
   $('#game').hidden = !inGame;
