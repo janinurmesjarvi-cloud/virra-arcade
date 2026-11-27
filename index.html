@@ -1246,7 +1246,7 @@ function FirebaseNet(cfg) {
   self.hasDaily = (date, name) => db.ref('words/daily/' + date + '/' + nameKey(name)).once('value').then(s => s.exists()).catch(() => false);
   self.submitDaily = (date, name, res) => db.ref('words/daily/' + date + '/' + nameKey(name)).transaction(cur => {
     if (cur) return;
-    return { name, score: res.score, words: res.words, longest: res.longest || '', at: self.serverNow() };
+    return { name, score: res.score, words: res.words, at: self.serverNow() };
   }).catch(e => console.warn('päivän tulos', e));
   self.submitWords = (name, res) => db.ref('words/board/' + nameKey(name)).transaction(cur => {
     cur = cur || { name, best: 0, rounds: 0, wins: 0 };
@@ -1338,7 +1338,7 @@ function LocalNet() {
   self.hasDaily = async (date, name) => !!(dailyAll()[date] || {})[nameKey(name)];
   self.submitDaily = async (date, name, res) => {
     const all = dailyAll(); all[date] = all[date] || {};
-    if (!all[date][nameKey(name)]) all[date][nameKey(name)] = { name, score: res.score, words: res.words, longest: res.longest || '', at: Date.now() };
+    if (!all[date][nameKey(name)]) all[date][nameKey(name)] = { name, score: res.score, words: res.words, at: Date.now() };
     try { localStorage.setItem('virra-daily', JSON.stringify(all)); } catch (e) {}
     post({ type: 'board' }); boardCbs.forEach(f => f());
   };
@@ -1494,8 +1494,8 @@ function setHead(id, cols) {
   $(id).textContent = ''; $(id).appendChild(tr);
 }
 function dayTable(rows, emptyText) {
-  setHead('#dailyHead', [['#'], ['Pelaaja'], ['Sanat', 'num'], ['Pisteet', 'num'], ['Pisin sana']]);
-  fillBoard('#dailyBody', rows.slice(0, 20), (p, i) => [[i < 3 && (p.score || 0) > 0 ? MEDALS[i] : String(i + 1), 'rank'], [p.name, 'name'], [String(p.words || 0), 'num'], [String(p.score || 0), 'num'], [(p.longest || '–').toUpperCase(), 'name']], emptyText);
+  setHead('#dailyHead', [['#'], ['Pelaaja'], ['Sanat', 'num'], ['Pisteet', 'num']]);
+  fillBoard('#dailyBody', rows.slice(0, 20), (p, i) => [[i < 3 && (p.score || 0) > 0 ? MEDALS[i] : String(i + 1), 'rank'], [p.name, 'name'], [String(p.words || 0), 'num'], [String(p.score || 0), 'num']], emptyText);
 }
 function renderDailyBoard() {
   if (!dailyDay) dailyDay = todayKey();
@@ -2844,11 +2844,11 @@ function wjResults() {
     pp.name = name; pp.games = pp.games || {};
     const st = pp.games.words || (pp.games.words = { best: 0, rounds: 0, wins: 0, longest: '' });
     prevBest = st.best || 0; wr.prevBest = prevBest;
-    st.rounds++; if (won) st.wins++; if (me.score > st.best) st.best = me.score; if (longest.length > (st.longest || '').length) st.longest = longest;
-    if (SV) { saveDB(DB); Net.submitWords(name, { score: me.score, won, longest }); }
+    st.rounds++; if (won) st.wins++; if (me.score > st.best) st.best = me.score; if (wr.mode !== 'daily' && longest.length > (st.longest || '').length) st.longest = longest;
+    if (SV) { saveDB(DB); Net.submitWords(name, { score: me.score, won, longest: wr.mode === 'daily' ? '' : longest }); }
     if (wr.mode === 'daily') {
       DB.prefs.daily = { date: wr.date, score: me.score }; saveDB(DB);
-      if (SV) Net.submitDaily(wr.date, name, { score: me.score, words: wr.found.length, longest });
+      if (SV) Net.submitDaily(wr.date, name, { score: me.score, words: wr.found.length });
     }
   } else prevBest = wr.prevBest || 0;
   // title

@@ -65,9 +65,6 @@
             "words": {
               ".validate": "newData.isNumber() && newData.val() >= 0"
             },
-            "longest": {
-              ".validate": "newData.isString() && newData.val().length <= 25"
-            },
             "at": {
               ".validate": "newData.isNumber()"
             },
