@@ -160,6 +160,67 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .steer-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(242,182,50,.55); border: 2px solid var(--hazard); }
 .tbtn.on { background: rgba(242,182,50,.45); border-color: var(--hazard); }
 @media (prefers-reduced-motion: reduce) { .mast h1 { text-shadow: none; } }
+/* ---------- Sanajahti ---------- */
+.words-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-width: 100%; background: var(--ink); border-bottom: 1px solid var(--line); }
+#words { position: fixed; inset: 0; overflow: auto; background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(242,182,50,.07), transparent 70%), var(--ink); }
+.wj-wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 14px;
+  padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#words .sn-top { max-width: none; }
+.wj-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 820px) { .wj-main { grid-template-columns: minmax(0, 1fr); } }
+.wj-play { display: grid; gap: 10px; justify-items: center; min-width: 0; }
+.wj-bar { width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: baseline; }
+.wj-time { font-family: var(--f-display); font-size: 32px; color: var(--fg); font-variant-numeric: tabular-nums; }
+.wj-time.low { color: var(--bad); }
+.wj-score { font-family: var(--f-display); font-size: 24px; color: var(--hazard); }
+.wj-timebar { width: 100%; max-width: 500px; height: 6px; background: var(--slab-2); border-radius: 3px; overflow: hidden; }
+.wj-timebar i { display: block; height: 100%; width: 100%; background: var(--water); transform-origin: left; }
+.wj-word { min-height: 44px; font-family: var(--f-display); font-size: 30px; letter-spacing: .08em; color: var(--hazard); text-align: center; }
+.wj-word { display: flex; justify-content: center; align-items: center; }
+.wj-word .pill { display: inline-block; background: var(--hazard); color: var(--ink); border-radius: 10px; padding: 4px 16px 2px; box-shadow: 0 4px 14px rgba(242,182,50,.25); }
+.wj-word .pill em { font-style: normal; font-family: var(--f-data); font-size: 14px; letter-spacing: 0; margin-left: 10px; opacity: .7; }
+.wj-word.ok { color: var(--water); } .wj-word.bad { color: var(--bad); } .wj-word.old { color: var(--muted); }
+.wj-word small { font-family: var(--f-body); font-size: 15px; letter-spacing: 0; margin-left: 8px; }
+.wj-gridbox { isolation: isolate; position: relative; width: min(100%, 500px); aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.wj-grid { position: absolute; inset: 0; display: grid; gap: 3%; }
+.wj-grid.hide .wj-tile { color: transparent; }
+.wj-tile { display: grid; place-items: center; border-radius: 12px; background: linear-gradient(#2a3833, #1f2a26); border: 1px solid var(--line);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.05), 0 3px 0 rgba(0,0,0,.35); font-family: var(--f-display); color: var(--fg); text-transform: uppercase; line-height: 1; }
+.wj-tile.sel { background: var(--hazard); color: var(--ink); border-color: var(--hazard); }
+.wj-tile.ok { background: var(--water); color: var(--ink); }
+.wj-tile.bad { background: var(--bad); color: var(--ink); }
+.wj-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.wj-grid { z-index: 1; }
+.wj-cd { z-index: 2; }
+.sn-top .btn { white-space: nowrap; }
+@media (max-width: 420px) { .sn-title { font-size: 18px; } .sn-top .btn { padding: 8px 10px; font-size: 13px; } }
+.wj-path polyline { fill: none; stroke: #f2b632; stroke-width: .22; stroke-linecap: round; stroke-linejoin: round; }
+.wj-cd { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-display); font-size: clamp(60px, 18vw, 140px); color: var(--hazard); text-shadow: 0 4px 0 #000; pointer-events: none; }
+.wj-side { display: grid; gap: 12px; min-width: 0; }
+.wj-box { background: var(--slab); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.wj-box h3 { margin: 0 0 10px; font-family: var(--f-data); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; display: flex; justify-content: space-between; }
+.wj-lens { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.wj-lens li { display: grid; grid-template-columns: 5.5em 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.wj-lens .bar { height: 6px; background: var(--slab-2); border-radius: 3px; overflow: hidden; }
+.wj-lens .bar i { display: block; height: 100%; background: var(--hazard); }
+.wj-lens .n { font-family: var(--f-data); font-size: 13px; color: var(--muted); }
+.wj-lens li.done .n { color: var(--water); }
+.wj-found { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow: auto; }
+.wj-found li, .wj-chips li { font-family: var(--f-data); font-size: 13px; padding: 3px 8px; border-radius: 3px; background: var(--slab-2); border: 1px solid var(--line); }
+.wj-found li b, .wj-chips li b { color: var(--hazard); font-weight: 500; margin-left: 4px; }
+.wj-found li.new { border-color: var(--water); }
+.wj-src { margin: 0; font-size: 11px; color: var(--muted); opacity: .8; text-align: center; }
+.card.wide { width: min(720px, 100%); }
+.wj-chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.wj-chips li.uniq { border-color: var(--hazard); }
+.wj-chips li.other { color: var(--muted); border-style: dashed; }
+.wj-chips li.miss { color: var(--muted); background: transparent; }
+.wj-ressum { font-family: var(--f-data); font-size: 14px; color: var(--muted); }
+.wj-missed summary { cursor: pointer; color: var(--water); font-size: 14px; }
+.wj-missed h4 { margin: 12px 0 4px; font-size: 12px; font-family: var(--f-data); letter-spacing: .1em; color: var(--muted); font-weight: 500; text-transform: uppercase; }
+#words .overlay { padding-top: calc(70px + env(safe-area-inset-top, 0px)); }
+
 /* ---------- player name ---------- */
 .who { color: var(--muted); font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .mast .who { margin-top: 10px; }
@@ -181,7 +242,8 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .sn-top .btn { padding: 8px 14px; font-size: 14px; }
 .sn-btns { display: flex; gap: 8px; }
 #snMusic { font-size: 20px; color: var(--muted); }
-#snMusic[aria-pressed="true"] { color: var(--ink); background: var(--hazard); border-color: var(--hazard); }
+#wjMusic { font-size: 20px; color: var(--muted); }
+#wjMusic[aria-pressed="true"], #snMusic[aria-pressed="true"] { color: var(--ink); background: var(--hazard); border-color: var(--hazard); }
 .sn-title { font-family: var(--f-display); color: var(--hazard); font-size: 22px; }
 .sn-device { background: #1b2421; border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: inset 0 2px 0 rgba(255,255,255,.04), 0 20px 50px rgba(0,0,0,.5); max-width: 100%; }
 .sn-lcd { position: relative; background: var(--lcd); border-radius: 6px; padding: 8px; box-shadow: inset 0 0 0 2px #8f9d6c, inset 0 6px 18px rgba(0,0,0,.18); }
@@ -313,7 +375,40 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       </section>
     </div>
 
-    <div class="soon"><div><strong>Peli 03</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
+    <div class="grid game-row">
+      <article class="panel words-card">
+        <canvas id="wjPreview" width="600" height="400" role="img" aria-label="Sanajahdin kirjainruudukko"></canvas>
+        <div class="panel-body">
+          <div class="eyebrow">Peli 03</div>
+          <h2>Sanajahti</h2>
+          <p style="margin:0;color:var(--muted)">Etsi kirjainruudukosta suomen kielen sanoja vetämällä kirjaimesta toiseen. Mitä pidempi sana, sitä enemmän pisteitä. Kierros kestää 3 minuuttia, ja mukaan mahtuu 1–20 pelaajaa.</p>
+          <div class="meta">
+            <span class="chip">1–20 pelaajaa</span>
+            <span class="chip">4×4 tai 5×5</span>
+            <span class="chip">3 min</span>
+          </div>
+          <div><a class="btn btn-go" href="#sanajahti" id="wjPlayBtn">Pelaa ▸</a></div>
+        </div>
+      </article>
+
+      <section class="panel board" aria-labelledby="wordsTitle">
+        <div class="panel-body">
+          <div class="board-head">
+            <h2 id="wordsTitle">Tulostaulukko</h2>
+            <small>Sanajahti</small>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="wordsHead"><tr><th>#</th><th>Pelaaja</th><th class="num">Voitot</th><th class="num">Ennätys</th><th>Pisin sana</th></tr></thead>
+              <tbody id="wordsBody"></tbody>
+            </table>
+          </div>
+          <div class="note" id="wordsNote">Yhdistetään tulostaulukkoon…</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="soon"><div><strong>Peli 04</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
   </div>
 </div>
 
@@ -336,6 +431,108 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       </div>
     </div>
   </form>
+</div>
+
+<!-- =============== SANAJAHTI =============== -->
+<div id="words" hidden>
+  <div class="wj-wrap">
+    <header class="sn-top">
+      <a class="btn btn-ghost" href="#">← Pelisali</a>
+      <div class="sn-title">Sanajahti</div>
+      <div class="sn-btns">
+        <button class="iconbtn" id="wjMusic" aria-pressed="false" title="Taustamusiikki päälle/pois" aria-label="Taustamusiikki">♪</button>
+        <button class="iconbtn" id="wjMute" title="Äänitehosteet päälle/pois" aria-label="Äänitehosteet päälle tai pois">🔊</button>
+      </div>
+    </header>
+    <div class="wj-main">
+      <section class="wj-play">
+        <div class="wj-bar">
+          <div class="wj-time" id="wjTime">3:00</div>
+          <div class="wj-score"><span id="wjScore">0</span> p</div>
+        </div>
+        <div class="wj-timebar"><i id="wjTimeFill"></i></div>
+        <div class="wj-word" id="wjWord" aria-live="polite">&nbsp;</div>
+        <div class="wj-gridbox" id="wjGridBox">
+          <div class="wj-grid" id="wjGrid"></div>
+          <svg class="wj-path" id="wjPath" aria-hidden="true"><polyline id="wjLine" points=""/></svg>
+          <div class="wj-cd" id="wjCd" hidden></div>
+        </div>
+      </section>
+      <aside class="wj-side">
+        <section class="wj-box">
+          <h3>Sanoja laatikossa <span id="wjTotal"></span></h3>
+          <ul class="wj-lens" id="wjLens"></ul>
+        </section>
+        <section class="wj-box" id="wjLiveBox" hidden>
+          <h3>Pisteet nyt</h3>
+          <ol class="standings wj-live" id="wjLive"></ol>
+        </section>
+        <section class="wj-box">
+          <h3>Löytämäsi sanat <span id="wjFoundN"></span></h3>
+          <ul class="wj-found" id="wjFound"></ul>
+        </section>
+      </aside>
+    </div>
+    <p class="wj-src">Sanasto: Kotimaisten kielten tutkimuskeskuksen nykysuomen sanalista (versio 1, GNU LGPL), muokattu.</p>
+  </div>
+
+  <div class="overlay" id="wjStart">
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2>Sanajahti</h2>
+      <p class="sub">Etsi sanoja · 3 minuuttia</p>
+      <div class="field"><span class="lbl">Pelaaja</span>
+        <div class="who"><b class="whoName"></b> <button type="button" class="linkbtn" data-rename>Vaihda nimeä</button></div></div>
+      <div class="field"><span class="lbl">Ruudukko</span>
+        <div class="seg">
+          <input type="radio" name="wjSize" id="wjSize4" value="4"><label for="wjSize4">4 × 4</label>
+          <input type="radio" name="wjSize" id="wjSize5" value="5" checked><label for="wjSize5">5 × 5</label>
+        </div></div>
+      <div class="keys">
+        <div>Vedä sormella tai hiirellä kirjaimesta toiseen. Myös vinottain vierekkäiset kirjaimet käyvät, mutta samaa ruutua ei voi käyttää kahdesti samassa sanassa.</div>
+        <div>Vain perusmuodot kelpaavat (talo, juosta). Pisteet: 3 kirj. 1 · 4 kirj. 2 · 5 kirj. 4 · 6 kirj. 7 · 7 kirj. 11 · 8 kirj. 16 · 9 kirj. 22 · 10+ kirj. 30.</div>
+        <div>Moninpelissä sana, jonka vain sinä löysit, antaa pisteet tuplana.</div>
+      </div>
+      <div class="err" id="wjLoadErr" hidden>Sanaston lataus epäonnistui. Päivitä sivu ja yritä uudelleen.</div>
+      <div class="actions">
+        <button class="btn btn-go" id="wjMpBtn">Kierrosaulaan</button>
+        <button class="btn btn-ghost" id="wjSoloBtn">Pelaa yksin</button>
+      </div>
+      <p class="wj-src">Sanasto: Kotimaisten kielten tutkimuskeskuksen nykysuomen sanalista (GNU LGPL), muokattu.</p>
+    </div></div>
+  </div>
+
+  <div class="overlay" id="wjLobby" hidden>
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2>Kierrosaula</h2>
+      <p class="sub">Sanajahti · 1–20 pelaajaa</p>
+      <div class="status" id="wjLobbyStatus"></div>
+      <ul class="plist" id="wjLobbyPlayers"></ul>
+      <div class="field"><span class="lbl">Ruudukko</span>
+        <div class="seg">
+          <input type="radio" name="wjLobbySize" id="wjLS4" value="4"><label for="wjLS4">4 × 4</label>
+          <input type="radio" name="wjLobbySize" id="wjLS5" value="5" checked><label for="wjLS5">5 × 5</label>
+        </div></div>
+      <div class="actions">
+        <button class="btn btn-go" id="wjRoundBtn">Aloita kierros</button>
+        <button class="btn btn-ghost" id="wjLeaveBtn">Takaisin</button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="overlay" id="wjResults" hidden>
+    <div class="card wide"><div class="hazard-band"></div><div class="card-body">
+      <h2 id="wjResTitle">Kierros päättyi</h2>
+      <span class="badge" id="wjRec" hidden>Uusi ennätys!</span>
+      <div class="mpres" id="wjStand"></div>
+      <div class="wj-ressum" id="wjResSum"></div>
+      <div><span class="lbl">Sinun sanasi</span><ul class="wj-chips" id="wjMine"></ul></div>
+      <details class="wj-missed"><summary id="wjMissedSum">Kaikki ruudukon sanat</summary><div id="wjAll"></div></details>
+      <div class="actions">
+        <button class="btn btn-go" id="wjAgain">Uusi kierros</button>
+        <button class="btn btn-ghost" id="wjMenu">Valikko</button>
+      </div>
+    </div></div>
+  </div>
 </div>
 
 <!-- =============== VIEMÄRIMATO =============== -->
@@ -804,7 +1001,7 @@ function FirebaseNet(cfg) {
   }).catch(e => console.warn('tulos', e));
   self.joinRoom = (tid, me, cb) => {
     self.leaveRoom();
-    roomRef = db.ref('rally/rooms/' + tid);
+    roomRef = db.ref(tid.indexOf('/') >= 0 ? tid : 'rally/rooms/' + tid);
     meRef = roomRef.child('players/' + self.uid);
     meRef.onDisconnect().remove();
     meRef.set(Object.assign({}, me, { t: TS() }));
@@ -830,6 +1027,22 @@ function FirebaseNet(cfg) {
     r.on('value', h, () => cb({}));
     return () => r.off('value', h);
   };
+  self.startRound = st => roomRef.child('state').transaction(cur => {
+    if (cur && cur.status === 'play' && self.serverNow() < cur.endAt + 8000) return;
+    return st;
+  }).then(r => r.committed);
+  self.endRound = id => roomRef && roomRef.child('state').transaction(cur => {
+    if (!cur || cur.roundId !== id || cur.status !== 'play') return;
+    return Object.assign({}, cur, { status: 'lobby' });
+  });
+  self.submitWords = (name, res) => db.ref('words/board/' + nameKey(name)).transaction(cur => {
+    cur = cur || { name, best: 0, rounds: 0, wins: 0 };
+    cur.name = name; cur.rounds = (cur.rounds || 0) + 1; cur.wins = (cur.wins || 0) + (res.won ? 1 : 0);
+    if (res.score > (cur.best || 0)) cur.best = res.score;
+    if (res.longest && res.longest.length > (cur.longest || '').length) cur.longest = res.longest;
+    cur.updated = self.serverNow();
+    return cur;
+  }).catch(e => console.warn('tulos', e));
   self.startRace = (laps, parts, force) => roomRef.child('state').transaction(cur => {
     if (cur && cur.status === 'race' && !force) return;
     return { status: 'race', raceId: 'r' + self.serverNow().toString(36) + Math.random().toString(36).slice(2, 6), laps, startAt: self.serverNow() + 5000, parts };
@@ -897,6 +1110,15 @@ function LocalNet() {
   setInterval(() => { if (presMe) self.setPresence(presMe); }, 20000);
   window.addEventListener('pagehide', () => { try { pbc && pbc.postMessage({ type: 'gone', uid: self.uid }); } catch (e) {} });
   self.watchPresence = cb => { presCbs.add(cb); try { pbc && pbc.postMessage({ type: 'who', uid: self.uid }); } catch (e) {} presEmit(); return () => presCbs.delete(cb); };
+  self.startRound = async st => {
+    if (room.state && room.state.status === 'play' && Date.now() < room.state.endAt + 8000) return false;
+    room.state = st; post({ type: 'state', track, state: room.state }); emit(); return true;
+  };
+  self.endRound = async id => {
+    if (!room.state || room.state.roundId !== id || room.state.status !== 'play') return;
+    room.state = Object.assign({}, room.state, { status: 'lobby' }); post({ type: 'state', track, state: room.state }); emit();
+  };
+  self.submitWords = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
   self.startRace = async (laps, parts, force) => {
     if (room.state && room.state.status === 'race' && !force) return false;
     room.state = { status: 'race', raceId: 'r' + Date.now().toString(36), laps, startAt: Date.now() + 5000, parts };
@@ -938,6 +1160,10 @@ function whereText(p) {
     case 'rally-race': return ['Ajaa kisaa · ' + (tr || ''), 'race'];
     case 'rally-solo': return ['Harjoittelee · ' + (tr || ''), ''];
     case 'snake': return ['Pelaa Snakea', 'race'];
+    case 'words-menu': return ['Sanajahti · valikossa', ''];
+    case 'words-lobby': return ['Sanajahti · kierrosaulassa', ''];
+    case 'words-play': return ['Pelaa Sanajahtia', 'race'];
+    case 'words-solo': return ['Pelaa Sanajahtia yksin', ''];
     default: return ['Pelisalissa', ''];
   }
 }
@@ -999,7 +1225,31 @@ function buildLobbyTracks() {
 }
 let boardTrack = () => (document.querySelector('input[name=boardTrack]:checked') || { value: TRACKS[0].id }).value;
 let rallyUnsub = null, snakeUnsub = null, rallyRows = [], snakeRows = [];
-function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); }
+function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); subscribeWordsBoard(); }
+let wordsUnsub = null, wordsRows = [];
+function subscribeWordsBoard() {
+  if (wordsUnsub) { wordsUnsub(); wordsUnsub = null; }
+  wordsRows = [];
+  if (netReady) wordsUnsub = Net.watchScores('words', rows => { wordsRows = rows; renderWordsBoard(); });
+  renderWordsBoard();
+}
+function renderWordsBoard() {
+  boardNote('#wordsNote', 'Ennätys on paras kierroksen pistemäärä. Voitot tulevat kierroksista, joissa on vähintään kaksi pelaajaa.');
+  const rows = wordsRows.filter(p => p && p.name && (p.best > 0 || p.wins)).sort((a, b) => (b.best || 0) - (a.best || 0) || (b.wins || 0) - (a.wins || 0)).slice(0, 10);
+  const body = $('#wordsBody'); body.textContent = '';
+  if (!rows.length) {
+    const tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = 5; td.className = 'empty'; td.textContent = 'Ei vielä tuloksia. Pelaa ensimmäinen kierros, niin nimesi nousee tänne.';
+    tr.appendChild(td); body.appendChild(tr); return;
+  }
+  rows.forEach((p, i) => {
+    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
+    for (const [t, cl] of [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.wins || 0), 'num'], [String(p.best || 0), 'num'], [(p.longest || '–').toUpperCase(), 'name']]) {
+      const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+}
 function subscribeRallyBoard() {
   if (rallyUnsub) { rallyUnsub(); rallyUnsub = null; }
   rallyRows = [];
@@ -2036,6 +2286,460 @@ $('#snake').addEventListener('pointermove', e => {
 ['pointerup', 'pointercancel'].forEach(ev => $('#snake').addEventListener(ev, () => { snSwipe = null; }));
 window.__mato = () => ({ sn, snState, turn: snTurn, step: snStep, mus: MUS, ac: AC });
 
+/* ================= Sanajahti ================= */
+const WJ_FREQ = { a: 12, i: 10.8, t: 9.8, n: 8.8, e: 8, s: 7.9, l: 5.8, o: 5.6, k: 5, u: 5, ä: 3.7, m: 3.3, r: 2.9, v: 2.3, j: 2, h: 1.9, y: 1.9, p: 1.8, d: 1, ö: 0.5, g: 0.2 };
+const WJ_VOW = new Set('aeiouyäö'), WJ_ROUND_MS = 180000, WJ_CD_MS = 4000, WJ_ROOM = 'words/rooms/main';
+const WJ_PTS = len => len >= 10 ? 30 : [0, 0, 0, 1, 2, 4, 7, 11, 16, 22][len];
+let WJ = null, WJload = null;   // sorted word list
+function wjLoad() {
+  if (!WJload) WJload = fetch('words-fi.txt').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(t => { WJ = t.split('\n').filter(l => l && l[0] !== '#'); return WJ; })
+    .catch(e => { WJload = null; throw e; });
+  return WJload;
+}
+function wjLower(p) { let lo = 0, hi = WJ.length; while (lo < hi) { const m = (lo + hi) >> 1; if (WJ[m] < p) lo = m + 1; else hi = m; } return lo; }
+function wjSolve(g, n) {
+  const found = new Set(), used = new Uint8Array(n * n);
+  const dfs = (i, s) => {
+    s += g[i];
+    const k = wjLower(s); if (k >= WJ.length || !WJ[k].startsWith(s)) return;
+    if (s.length >= 3 && WJ[k] === s) found.add(s);
+    used[i] = 1;
+    const x = i % n, y = (i / n) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+      const j = ny * n + nx; if (!used[j]) dfs(j, s);
+    }
+    used[i] = 0;
+  };
+  for (let i = 0; i < n * n; i++) dfs(i, '');
+  return [...found].sort((a, b) => b.length - a.length || a.localeCompare(b, 'fi'));
+}
+function wjMakeGrid(n) {
+  const letters = Object.keys(WJ_FREQ), tot = letters.reduce((a, l) => a + WJ_FREQ[l], 0);
+  const pick = () => { let x = Math.random() * tot; for (const l of letters) { x -= WJ_FREQ[l]; if (x <= 0) return l; } return 'a'; };
+  const min = n === 4 ? 40 : 100, max = n === 4 ? 160 : 280;
+  let best = null;
+  for (let k = 0; k < 120; k++) {
+    let g;
+    do { g = Array.from({ length: n * n }, pick); const v = g.filter(c => WJ_VOW.has(c)).length / g.length; if (v >= 0.38 && v <= 0.55) break; } while (true);
+    const ws = wjSolve(g, n);
+    if (!best || Math.abs(ws.length - (min + max) / 2) < Math.abs(best.ws.length - (min + max) / 2)) best = { g, ws };
+    if (ws.length >= min && ws.length <= max) return g.join('');
+  }
+  return best.g.join('');
+}
+
+let wr = null, wjSel = [], wjRaf = 0, wjMsgT = 0, wjFinalT = 0;
+let wRoom = { state: null, players: {} }, wInRoom = false;
+const wjNow = () => (wr && wr.mode === 'mp' ? Net.serverNow() : Date.now());
+function wjMakeRound(o) {
+  const all = wjSolve(o.grid.split(''), o.n), byLen = {};
+  all.forEach(w => { byLen[w.length] = (byLen[w.length] || 0) + 1; });
+  return Object.assign({ all, allSet: new Set(all), byLen, found: [], foundSet: new Set(), score: 0, state: 'countdown', saved: false }, o);
+}
+function wjBuildGrid() {
+  const g = $('#wjGrid'), n = wr.n; g.textContent = '';
+  g.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+  const fs = Math.round($('#wjGridBox').clientWidth / n * 0.46);
+  [...wr.grid].forEach((ch, i) => { const t = document.createElement('div'); t.className = 'wj-tile'; t.textContent = ch; t.dataset.i = i; t.style.fontSize = fs + 'px'; g.appendChild(t); });
+  $('#wjPath').setAttribute('viewBox', '0 0 ' + n + ' ' + n);
+  $('#wjLine').setAttribute('points', '');
+}
+function wjRenderSide() {
+  if (!wr) return;
+  const ul = $('#wjLens'); ul.textContent = '';
+  const lens = Object.keys(wr.byLen).map(Number).sort((a, b) => a - b), mine = {};
+  wr.found.forEach(w => { mine[w.length] = (mine[w.length] || 0) + 1; });
+  for (const L of lens) {
+    const li = document.createElement('li'), a = mine[L] || 0, t = wr.byLen[L];
+    if (a === t) li.className = 'done';
+    const lab = document.createElement('span'); lab.textContent = L + ' kirjainta';
+    const bar = document.createElement('span'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = (a / t * 100) + '%'; bar.appendChild(fill);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = a + ' / ' + t;
+    li.append(lab, bar, n); ul.appendChild(li);
+  }
+  $('#wjTotal').textContent = wr.found.length + ' / ' + wr.all.length;
+  $('#wjFoundN').textContent = wr.found.length;
+  const f = $('#wjFound'); f.textContent = '';
+  wr.found.slice().reverse().forEach((w, i) => { const li = document.createElement('li'); if (i === 0) li.className = 'new'; li.append(w.toUpperCase()); const b = document.createElement('b'); b.textContent = '+' + WJ_PTS(w.length); li.appendChild(b); f.appendChild(li); });
+  $('#wjScore').textContent = wr.score;
+}
+function wjShowSel(cls) {
+  document.querySelectorAll('#wjGrid .wj-tile').forEach(t => t.classList.remove('sel', 'ok', 'bad'));
+  wjSel.forEach(i => { const t = $('#wjGrid').children[i]; if (t) t.classList.add(cls || 'sel'); });
+  const n = wr.n;
+  $('#wjLine').setAttribute('points', wjSel.map(i => ((i % n) + 0.5) + ',' + (((i / n) | 0) + 0.5)).join(' '));
+  if (!cls) {
+    const w = wjSel.map(i => wr.grid[i]).join(''), el = $('#wjWord');
+    el.className = 'wj-word'; el.textContent = '';
+    if (!w) { el.textContent = ' '; return; }
+    const pill = document.createElement('span'); pill.className = 'pill'; pill.textContent = w.toUpperCase();
+    const em = document.createElement('em'); em.textContent = w.length + ' kirj.'; pill.appendChild(em);
+    el.appendChild(pill); clearTimeout(wjMsgT);
+  }
+}
+function wjMsg(text, cls, small) {
+  const el = $('#wjWord'); el.className = 'wj-word ' + (cls || ''); el.textContent = text;
+  if (small) { const sm = document.createElement('small'); sm.textContent = small; el.appendChild(sm); }
+  clearTimeout(wjMsgT); wjMsgT = setTimeout(() => { if (!wjSel.length) { el.className = 'wj-word'; el.textContent = ' '; } }, 1100);
+}
+function wjSubmit() {
+  const w = wjSel.map(i => wr.grid[i]).join('');
+  if (w.length < 3) { wjSel = []; wjShowSel(); return; }
+  let cls;
+  if (wr.foundSet.has(w)) { cls = 'sel'; wjMsg(w.toUpperCase(), 'old', 'löydetty jo'); beep(300, 0.08, 0.05); }
+  else if (wr.allSet.has(w)) {
+    wr.foundSet.add(w); wr.found.push(w); wr.score += WJ_PTS(w.length); cls = 'ok';
+    wjMsg(w.toUpperCase(), 'ok', '+' + WJ_PTS(w.length)); beep(660 + w.length * 80, 0.09, 0.08); setTimeout(() => beep(990 + w.length * 80, 0.1, 0.07), 70);
+    wjRenderSide();
+    if (wr.mode === 'mp') Net.updateMe({ words: wr.found, score: wr.score });
+  } else { cls = 'bad'; wjMsg(w.toUpperCase(), 'bad', 'ei sanalistalla'); beep(140, 0.15, 0.06, 'sawtooth'); }
+  wjShowSel(cls);
+  const sel = wjSel; wjSel = [];
+  setTimeout(() => { if (!wjSel.length) { sel.forEach(i => { const t = $('#wjGrid').children[i]; if (t) t.classList.remove('ok', 'bad', 'sel'); }); $('#wjLine').setAttribute('points', ''); } }, 260);
+}
+// pointer selection
+function wjTileAt(e, loose) {
+  const box = $('#wjGridBox').getBoundingClientRect(), n = wr.n, cell = box.width / n;
+  const x = e.clientX - box.left, y = e.clientY - box.top;
+  const c = Math.floor(x / cell), r = Math.floor(y / cell);
+  if (c < 0 || r < 0 || c >= n || r >= n) return -1;
+  if (!loose && Math.hypot(x - (c + 0.5) * cell, y - (r + 0.5) * cell) > cell * 0.4) return -1;
+  return r * n + c;
+}
+const wjAdj = (a, b) => { const n = wr.n; return Math.max(Math.abs(a % n - b % n), Math.abs(((a / n) | 0) - ((b / n) | 0))) === 1; };
+let wjPid = null;
+$('#wjGridBox').addEventListener('pointerdown', e => {
+  if (!wr || wr.state !== 'play') return;
+  const i = wjTileAt(e, true); if (i < 0) return;
+  e.preventDefault(); wjPid = e.pointerId;
+  try { $('#wjGridBox').setPointerCapture(e.pointerId); } catch (_) {}
+  initAudio(); if (AC && AC.state === 'suspended') AC.resume();
+  wjSel = [i]; wjShowSel(); beep(520, 0.03, 0.03);
+});
+$('#wjGridBox').addEventListener('pointermove', e => {
+  if (e.pointerId !== wjPid || !wjSel.length || !wr || wr.state !== 'play') return;
+  const i = wjTileAt(e, false); if (i < 0) return;
+  const last = wjSel[wjSel.length - 1];
+  if (i === last) return;
+  if (wjSel.length > 1 && i === wjSel[wjSel.length - 2]) { wjSel.pop(); wjShowSel(); return; }
+  if (wjSel.includes(i) || !wjAdj(last, i)) return;
+  wjSel.push(i); wjShowSel(); beep(520 + wjSel.length * 40, 0.03, 0.03);
+});
+const wjUp = e => { if (e.pointerId !== wjPid) return; wjPid = null; if (wjSel.length && wr && wr.state === 'play') wjSubmit(); else { wjSel = []; if (wr) wjShowSel(); } };
+['pointerup', 'pointercancel'].forEach(ev => $('#wjGridBox').addEventListener(ev, wjUp));
+$('#wjGridBox').addEventListener('contextmenu', e => e.preventDefault());
+
+function wjBegin(o) {
+  ambStart();
+  wr = wjMakeRound(o);
+  ['#wjStart', '#wjLobby', '#wjResults'].forEach(s => $(s).hidden = true);
+  wjBuildGrid(); wjRenderSide(); wjSel = [];
+  $('#wjGrid').classList.add('hide');
+  $('#wjLiveBox').hidden = wr.mode !== 'mp';
+  initAudio(); if (AC && AC.state === 'suspended') AC.resume();
+  setWhere(wr.mode === 'mp' ? 'words-play' : 'words-solo');
+  if (!wjRaf) wjRaf = requestAnimationFrame(wjTick);
+}
+let wjLastCd = 0;
+function wjTick() {
+  wjRaf = requestAnimationFrame(wjTick);
+  if (!wr) return;
+  const now = wjNow();
+  if (wr.state === 'countdown') {
+    const left = Math.ceil((wr.startAt - now) / 1000);
+    $('#wjCd').hidden = false; $('#wjCd').textContent = left > 0 ? left : '';
+    if (left !== wjLastCd && left > 0 && left <= 3) beep(440, 0.15, 0.1);
+    wjLastCd = left;
+    if (now >= wr.startAt) { wr.state = 'play'; $('#wjCd').hidden = true; $('#wjGrid').classList.remove('hide'); beep(880, 0.25, 0.12); }
+  }
+  const rem = Math.max(0, wr.endAt - Math.max(now, wr.startAt));
+  const m = Math.floor(rem / 60000), sec = Math.ceil(rem / 1000) % 60 === 0 && rem % 60000 !== 0 ? 0 : Math.ceil((rem % 60000) / 1000);
+  const tot = Math.ceil(rem / 1000);
+  $('#wjTime').textContent = Math.floor(tot / 60) + ':' + String(tot % 60).padStart(2, '0');
+  $('#wjTime').classList.toggle('low', tot <= 15 && wr.state === 'play');
+  $('#wjTimeFill').style.transform = 'scaleX(' + (rem / WJ_ROUND_MS).toFixed(4) + ')';
+  if (wr.state === 'play' && now >= wr.endAt) wjEnd();
+  if (wr.mode === 'mp' && wr.state === 'play') wjRenderLive();
+}
+function wjEnd() {
+  wr.state = 'over'; wjSel = []; wjShowSel(); wjPid = null;
+  beep(660, 0.12, 0.1); setTimeout(() => beep(440, 0.3, 0.1), 140);
+  wjMsg('Aika loppui!', 'old');
+  if (wr.mode === 'mp') { Net.updateMe({ words: wr.found, score: wr.score, done: true }); clearTimeout(wjFinalT); wjFinalT = setTimeout(wjResults, 2500); }
+  else wjResults();
+}
+function wjParticipants() {
+  // everyone in this round, me from local state
+  const list = [{ uid: Net.uid, me: true, name: (DB.prefs.name || '').trim(), color: DB.prefs.color || '', words: wr.found }];
+  if (wr.mode === 'mp') for (const [uid, p] of Object.entries(wRoom.players || {})) {
+    if (uid === Net.uid || p.roundId !== wr.roundId || p.mode !== 'play') continue;
+    list.push({ uid, name: p.name, color: p.color, words: Array.isArray(p.words) ? p.words.filter(w => wr.allSet.has(w)) : [] });
+  }
+  return list;
+}
+function wjScoreAll(list) {
+  const cnt = {}; list.forEach(p => new Set(p.words).forEach(w => { cnt[w] = (cnt[w] || 0) + 1; }));
+  const multi = list.length >= 2;
+  list.forEach(p => {
+    p.uniq = new Set(); p.score = 0;
+    new Set(p.words).forEach(w => { const u = multi && cnt[w] === 1; if (u) p.uniq.add(w); p.score += WJ_PTS(w.length) * (u ? 2 : 1); });
+  });
+  list.sort((a, b) => b.score - a.score || b.words.length - a.words.length);
+  return { list, cnt, multi };
+}
+function wjResults() {
+  if (!wr) return;
+  const { list, cnt, multi } = wjScoreAll(wjParticipants());
+  const me = list.find(p => p.me), top = list[0].score;
+  const won = multi && me.score === top && top > 0;
+  const longest = wr.found.slice().sort((a, b) => b.length - a.length)[0] || '';
+  // save once
+  let prevBest = 0;
+  if (!wr.saved) {
+    wr.saved = true;
+    const name = (DB.prefs.name || '').trim();
+    DB = Object.assign(loadDB(), { prefs: DB.prefs }); DB.players = DB.players || {};
+    const k = keyOf(name), pp = DB.players[k] || (DB.players[k] = { name, tracks: {} });
+    pp.name = name; pp.games = pp.games || {};
+    const st = pp.games.words || (pp.games.words = { best: 0, rounds: 0, wins: 0, longest: '' });
+    prevBest = st.best || 0; wr.prevBest = prevBest;
+    st.rounds++; if (won) st.wins++; if (me.score > st.best) st.best = me.score; if (longest.length > (st.longest || '').length) st.longest = longest;
+    saveDB(DB);
+    Net.submitWords(name, { score: me.score, won, longest });
+  } else prevBest = wr.prevBest || 0;
+  // title
+  const tied = multi && list.filter(p => p.score === top).length > 1 && top > 0;
+  $('#wjResTitle').textContent = !multi ? 'Kierros päättyi' : won ? (tied ? 'Jaettu voitto!' : 'Voitit kierroksen!') : tied ? 'Jaettu voitto: ' + list.filter(p => p.score === top).map(p => p.name).join(', ') : 'Voittaja: ' + list[0].name;
+  $('#wjRec').hidden = !(me.score > prevBest && me.score > 0);
+  // standings
+  const box = $('#wjStand'); box.textContent = ''; box.hidden = !multi;
+  list.forEach((p, i) => {
+    const r = document.createElement('div'); r.className = 'r' + (p.me ? ' me' : '');
+    const a = document.createElement('span'); a.textContent = (i + 1) + '.';
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || '#888');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+    const t = document.createElement('span'); t.textContent = p.words.length + ' sanaa · ' + p.score + ' p';
+    r.append(a, d, nm, t); box.appendChild(r);
+  });
+  $('#wjResSum').textContent = 'Löysit ' + wr.found.length + ' / ' + wr.all.length + ' sanaa · ' + me.score + ' pistettä' + (multi && me.uniq.size ? ' (' + me.uniq.size + ' sanaa vain sinulla, pisteet tuplana)' : '') + (longest ? ' · pisin ' + longest.toUpperCase() : '');
+  const mine = $('#wjMine'); mine.textContent = '';
+  wr.found.slice().sort((a, b) => b.length - a.length || a.localeCompare(b, 'fi')).forEach(w => {
+    const li = document.createElement('li'); if (me.uniq.has(w)) li.className = 'uniq';
+    li.append((me.uniq.has(w) ? '★ ' : '') + w.toUpperCase()); const b = document.createElement('b'); b.textContent = '+' + WJ_PTS(w.length) * (me.uniq.has(w) ? 2 : 1); li.appendChild(b); mine.appendChild(li);
+  });
+  if (!wr.found.length) { const li = document.createElement('li'); li.className = 'miss'; li.textContent = 'Ei löydettyjä sanoja tällä kierroksella.'; mine.appendChild(li); }
+  // all words grouped by length
+  const allBox = $('#wjAll'); allBox.textContent = '';
+  const finders = {}; list.forEach(p => p.words.forEach(w => { (finders[w] = finders[w] || []).push(p.name); }));
+  const missedCount = wr.all.filter(w => !cnt[w]).length;
+  $('#wjMissedSum').textContent = 'Kaikki ruudukon sanat (' + wr.all.length + ', joista ' + missedCount + ' jäi kaikilta löytämättä)';
+  const byLen = {}; wr.all.forEach(w => (byLen[w.length] = byLen[w.length] || []).push(w));
+  Object.keys(byLen).map(Number).sort((a, b) => b - a).forEach(L => {
+    const h = document.createElement('h4'); h.textContent = L + ' kirjainta'; allBox.appendChild(h);
+    const ul = document.createElement('ul'); ul.className = 'wj-chips';
+    byLen[L].forEach(w => {
+      const li = document.createElement('li');
+      if (wr.foundSet.has(w)) li.className = me.uniq.has(w) ? 'uniq' : '';
+      else if (finders[w]) { li.className = 'other'; li.title = 'Löysi: ' + finders[w].join(', '); }
+      else li.className = 'miss';
+      li.textContent = w.toUpperCase() + (finders[w] && !wr.foundSet.has(w) ? ' · ' + finders[w].join(', ') : '');
+      ul.appendChild(li);
+    });
+    allBox.appendChild(ul);
+  });
+  $('#wjAgain').textContent = wr.mode === 'mp' ? 'Takaisin kierrosaulaan' : 'Uusi kierros';
+  $('#wjResults').hidden = false;
+  if (wr.mode === 'mp') setWhere('words-lobby');
+}
+function wjRenderLive() {
+  const ol = $('#wjLive'); if (!ol) return;
+  const list = [{ me: true, name: (DB.prefs.name || '').trim(), color: DB.prefs.color, score: wr.score, n: wr.found.length }];
+  for (const [uid, p] of Object.entries(wRoom.players || {})) if (uid !== Net.uid && p.roundId === wr.roundId && p.mode === 'play') list.push({ name: p.name, color: p.color, score: p.score || 0, n: (p.words || []).length });
+  list.sort((a, b) => b.score - a.score);
+  const key = list.map(p => p.name + p.score).join();
+  if (ol.dataset.k === key) return; ol.dataset.k = key; ol.textContent = '';
+  list.forEach((p, i) => {
+    const li = document.createElement('li'); if (p.me) li.className = 'me';
+    const a = document.createElement('span'); a.textContent = (i + 1) + '.';
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || '#888');
+    const nm = document.createElement('span'); nm.textContent = p.name;
+    const g = document.createElement('span'); g.textContent = p.score + ' p';
+    li.append(a, d, nm, g); ol.appendChild(li);
+  });
+}
+
+// ---- solo / menu ----
+async function wjSolo() {
+  try { await wjLoad(); } catch (e) { $('#wjLoadErr').hidden = false; return; }
+  const n = +(document.querySelector('input[name=wjSize]:checked') || { value: 5 }).value;
+  DB.prefs.wjSize = n; saveDB(DB);
+  const now = Date.now();
+  wjBegin({ mode: 'solo', n, grid: wjMakeGrid(n), startAt: now + WJ_CD_MS, endAt: now + WJ_CD_MS + WJ_ROUND_MS });
+}
+function wjOpenMenu() {
+  wjLeaveRoom(); wr = null;
+  ['#wjLobby', '#wjResults'].forEach(s => $(s).hidden = true);
+  $('#wjStart').hidden = false; $('#wjLoadErr').hidden = true;
+  const sz = document.getElementById('wjSize' + (DB.prefs.wjSize || 5)); if (sz) sz.checked = true;
+  $('#wjMpBtn').disabled = !netReady;
+  setWhere('words-menu');
+  wjLoad().catch(() => { $('#wjLoadErr').hidden = false; });
+}
+function openWords() {
+  $('#wjMute').textContent = muted ? '🔇' : '🔊';
+  wjOpenMenu();
+  if (!wjRaf) wjRaf = requestAnimationFrame(wjTick);
+}
+function closeWords() { if (wjRaf) cancelAnimationFrame(wjRaf); wjRaf = 0; wjLeaveRoom(); wr = null; clearTimeout(wjFinalT); ambStop(); }
+
+// ---- multiplayer round lobby ----
+function wjLeaveRoom() { if (wInRoom) Net.leaveRoom(); wInRoom = false; }
+async function wjEnterLobby() {
+  ambStart();
+  try { await wjLoad(); } catch (e) { $('#wjLoadErr').hidden = false; return; }
+  wr = null; clearTimeout(wjFinalT);
+  ['#wjStart', '#wjResults'].forEach(s => $(s).hidden = true);
+  $('#wjLobby').hidden = false;
+  const ls = document.getElementById('wjLS' + (DB.prefs.wjSize || 5)); if (ls) ls.checked = true;
+  const me = { name: (DB.prefs.name || '').trim(), color: DB.prefs.color || '', mode: 'lobby', roundId: null, words: [], score: 0 };
+  if (wInRoom) Net.updateMe(me);
+  else { wRoom = { state: null, players: {} }; Net.joinRoom(WJ_ROOM, me, wjOnRoom); wInRoom = true; }
+  setWhere('words-lobby');
+  wjRenderLobby();
+}
+const wjRoundLive = st => st && st.status === 'play' && Net.serverNow() < st.endAt + 8000;
+function wjOnRoom(r) {
+  wRoom = { state: r.state, players: freshPlayers(r.players, Net.serverNow()) };
+  const st = r.state;
+  if (st && st.status === 'play' && st.parts && st.parts[Net.uid] && !$('#wjLobby').hidden && (!wr || wr.roundId !== st.roundId) && Net.serverNow() < st.endAt - 10000) {
+    wjBegin({ mode: 'mp', roundId: st.roundId, n: st.size, grid: st.grid, startAt: st.startAt, endAt: st.endAt });
+    Net.updateMe({ mode: 'play', roundId: st.roundId, words: [], score: 0, done: false });
+  }
+  if (st && st.status === 'play' && Net.serverNow() > st.endAt + 8000) Net.endRound(st.roundId);
+  wjRenderLobby();
+  if (wr && wr.mode === 'mp' && wr.state === 'over' && !$('#wjResults').hidden) wjResults();
+}
+function wjRenderLobby() {
+  if ($('#wjLobby').hidden) return;
+  const ul = $('#wjLobbyPlayers'); ul.textContent = '';
+  const st = wRoom.state, running = wjRoundLive(st);
+  const entries = Object.entries(wRoom.players).sort(([a], [b]) => (b === Net.uid) - (a === Net.uid));
+  for (const [uid, p] of entries) {
+    const li = document.createElement('li'); if (uid === Net.uid) li.className = 'me';
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || '#888');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+    const tg = document.createElement('span'); tg.className = 'tg'; tg.textContent = uid === Net.uid ? 'sinä' : p.mode === 'play' ? 'pelaa' : 'aulassa';
+    li.append(d, nm, tg); ul.appendChild(li);
+  }
+  const waiting = entries.filter(([, p]) => p.mode !== 'play').length;
+  if (running) {
+    const left = Math.max(0, Math.ceil((st.endAt - Net.serverNow()) / 1000));
+    $('#wjLobbyStatus').textContent = 'Kierros käynnissä (' + Object.keys(st.parts || {}).length + ' pelaajaa, ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' jäljellä). Pääset mukaan seuraavaan kierrokseen.';
+  } else {
+    $('#wjLobbyStatus').textContent = waiting > 1 ? 'Aulassa ' + waiting + ' pelaajaa. Kun joku painaa Aloita kierros, kaikki aulassa olevat saavat saman ruudukon.' : 'Odotetaan muita pelaajia. Voit aloittaa myös yksin.';
+  }
+  $('#wjRoundBtn').disabled = !!running;
+  $('#wjRoundBtn').textContent = running ? 'Kierros käynnissä…' : 'Aloita kierros';
+}
+setInterval(() => { if (wInRoom && !$('#wjLobby').hidden) wjRenderLobby(); }, 1000);
+$('#wjRoundBtn').addEventListener('click', async () => {
+  if (wjRoundLive(wRoom.state)) return;
+  try { await wjLoad(); } catch (e) { return; }
+  const n = +(document.querySelector('input[name=wjLobbySize]:checked') || { value: 5 }).value;
+  DB.prefs.wjSize = n; saveDB(DB);
+  const parts = {}; Object.entries(wRoom.players).filter(([uid, p]) => uid === Net.uid || p.mode !== 'play').slice(0, 20).forEach(([uid]) => parts[uid] = 1);
+  const now = Net.serverNow();
+  $('#wjRoundBtn').disabled = true;
+  try { await Net.startRound({ status: 'play', roundId: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6), size: n, grid: wjMakeGrid(n), startAt: now + WJ_CD_MS, endAt: now + WJ_CD_MS + WJ_ROUND_MS, parts }); } catch (e) { console.warn(e); }
+  wjRenderLobby();
+});
+$('#wjMpBtn').addEventListener('click', wjEnterLobby);
+$('#wjSoloBtn').addEventListener('click', wjSolo);
+$('#wjLeaveBtn').addEventListener('click', wjOpenMenu);
+$('#wjMenu').addEventListener('click', wjOpenMenu);
+$('#wjAgain').addEventListener('click', () => { if (wr && wr.mode === 'mp') wjEnterLobby(); else wjSolo(); });
+$('#wjMute').addEventListener('click', () => { initAudio(); setMuted(!muted); $('#wjMute').textContent = muted ? '🔇' : '🔊'; });
+window.addEventListener('resize', () => { if (wr && !$('#words').hidden) { const fs = Math.round($('#wjGridBox').clientWidth / wr.n * 0.46) + 'px'; document.querySelectorAll('#wjGrid .wj-tile').forEach(t => t.style.fontSize = fs); } });
+function drawWordsPreview() {
+  const cv = $('#wjPreview'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.fillStyle = '#0c1311'; c.fillRect(0, 0, W, H);
+  const letters = 'KAHVITAUKOSANOJAEILMNTRS'.split(''), n = 5, size = 300, x0 = (W - size) / 2, y0 = (H - size) / 2, cell = size / n, gap = 7;
+  const sel = [0, 1, 2, 3, 4, 9];  // K A H V I + ...
+  const grid = ['K','A','H','V','I','N','E','S','O','T','L','U','M','A','U','P','I','R','T','K','Ä','S','A','N','O'];
+  const path = [0, 1, 2, 3, 4, 9];
+  grid.forEach((ch, i) => {
+    const x = x0 + (i % n) * cell + gap / 2, y = y0 + ((i / n) | 0) * cell + gap / 2, s = cell - gap, on = path.includes(i);
+    c.fillStyle = on ? '#f2b632' : '#24302c'; rr(c, x, y, s, s, 9); c.fill();
+    c.strokeStyle = on ? '#f2b632' : '#33413c'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = on ? '#0c1311' : '#e4e9e2'; c.font = '400 ' + Math.round(s * 0.5) + 'px Bungee, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(ch, x + s / 2, y + s / 2 + 2);
+  });
+  c.strokeStyle = 'rgba(242,182,50,.55)'; c.lineWidth = 12; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+  path.forEach((i, k) => { const x = x0 + (i % n + 0.5) * cell, y = y0 + (((i / n) | 0) + 0.5) * cell; k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+}
+/* Calm original background music for Sanajahti: soft pads + slow arpeggio + echo. */
+const AMB_CHORDS = [[53, 57, 60, 64], [57, 60, 64, 67], [50, 53, 57, 60], [55, 60, 64, 67]];   // Fmaj7 · Am7 · Dm7 · C/G
+const AMB_ARP = [0, 2, 1, 3, 2, 1, 3, 0];
+const AMB = { on: !!DB.prefs.wjMusic, timer: 0, next: 0, beat: 0, out: null, nodes: [] };
+const AMB_BEAT = 60 / 64;
+function ambVoice(freq, t, dur, vol, type, attack, release) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+  g.gain.setValueAtTime(vol, t + Math.max(attack, dur - release)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(AMB.out); o.start(t); o.stop(t + dur + 0.05);
+}
+function ambBeat(b, t) {
+  const chord = AMB_CHORDS[Math.floor(b / 8) % AMB_CHORDS.length], inChord = b % 8;
+  if (inChord === 0) {
+    const len = AMB_BEAT * 8 + 1.2;
+    chord.forEach(m => { ambVoice(mtof(m), t, len, 0.028, 'triangle', 1.8, 2.2); ambVoice(mtof(m) * 1.004, t, len, 0.02, 'sine', 2.2, 2.4); });
+    ambVoice(mtof(chord[0] - 12), t, len, 0.07, 'sine', 0.8, 2);
+  }
+  if (Math.floor(b / 32) % 2 === 1 || inChord % 2 === 0) {
+    const m = chord[AMB_ARP[inChord]] + 12;
+    ambVoice(mtof(m), t, AMB_BEAT * 1.6, 0.035, 'sine', 0.02, 1.3);
+  }
+}
+function ambTick() {
+  if (!AC || !AMB.out) return;
+  if (AMB.next < AC.currentTime) AMB.next = AC.currentTime + 0.05;
+  while (AMB.next < AC.currentTime + 0.4) { ambBeat(AMB.beat, AMB.next); AMB.beat++; AMB.next += AMB_BEAT; }
+}
+function ambStart() {
+  if (!AMB.on || AMB.timer || $('#words').hidden) return;
+  initAudio(); if (!AC) return;
+  if (AC.state === 'suspended') AC.resume();
+  const out = AC.createGain(); out.gain.setValueAtTime(0.0001, AC.currentTime); out.gain.linearRampToValueAtTime(0.6, AC.currentTime + 2);
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500;
+  const dl = AC.createDelay(1), fb = AC.createGain(), wet = AC.createGain();
+  dl.delayTime.value = AMB_BEAT * 0.75; fb.gain.value = 0.35; wet.gain.value = 0.3;
+  out.connect(lp); lp.connect(AC.destination); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(AC.destination);
+  AMB.out = out; AMB.nodes = [lp, dl, fb, wet]; AMB.beat = 0; AMB.next = AC.currentTime + 0.1;
+  AMB.timer = setInterval(ambTick, 80); ambTick();
+}
+function ambStop() {
+  clearInterval(AMB.timer); AMB.timer = 0;
+  if (AMB.out && AC) {
+    const out = AMB.out, nodes = AMB.nodes;
+    out.gain.cancelScheduledValues(AC.currentTime); out.gain.setTargetAtTime(0, AC.currentTime, 0.3);
+    setTimeout(() => { out.disconnect(); nodes.forEach(n => n.disconnect()); }, 2500);
+  }
+  AMB.out = null; AMB.nodes = [];
+}
+function ambSet(on) {
+  AMB.on = on; DB.prefs.wjMusic = on; saveDB(DB);
+  $('#wjMusic').setAttribute('aria-pressed', String(on));
+  if (on) ambStart(); else ambStop();
+}
+$('#wjMusic').addEventListener('click', () => ambSet(!AMB.on));
+$('#wjMusic').setAttribute('aria-pressed', String(AMB.on));
+
+window.__sana = () => ({ amb: AMB,  wr, wRoom, sel: wjSel, solve: wjSolve, load: wjLoad, make: wjMakeGrid, get WJ() { return WJ; } });
+
 /* ================= Player name ================= */
 function showName() {
   const n = (DB.prefs.name || '').trim();
@@ -2067,13 +2771,20 @@ function ensureName() { showName(); if (!(DB.prefs.name || '').trim()) askName()
 /* ================= Routing ================= */
 function route() {
   ensureName();
-  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato';
-  $('#lobby').hidden = inGame || inSnake;
+  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato', inWords = location.hash === '#sanajahti';
+  $('#lobby').hidden = inGame || inSnake || inWords;
   $('#game').hidden = !inGame;
   $('#snake').hidden = !inSnake;
-  document.body.style.overflow = inGame || inSnake ? 'hidden' : '';
+  $('#words').hidden = !inWords;
+  document.body.style.overflow = inGame || inSnake || inWords ? 'hidden' : '';
   if (!inSnake) closeSnake();
-  if (inSnake) {
+  if (!inWords) closeWords();
+  if (inWords) {
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+    state = 'menu'; leaveMp();
+    if (eng) updateEngine(0, 0);
+    openWords();
+  } else if (inSnake) {
     if (raf) cancelAnimationFrame(raf); raf = 0;
     state = 'menu'; leaveMp();
     if (eng) updateEngine(0, 0);
@@ -2095,7 +2806,7 @@ function route() {
 }
 window.__viemari = () => ({ car, race, P, N, keys, state, mp, room, remotes, net: Net });
 window.addEventListener('hashchange', route);
-makeThumbs(); buildLobbyTracks(); drawSnakePreview();
+makeThumbs(); buildLobbyTracks(); drawSnakePreview(); drawWordsPreview();
 loadTrack(settings.track); resetRace();
 route();
 Net.init().catch(err => {
@@ -2109,6 +2820,7 @@ Net.init().catch(err => {
   pushPresence();
   if (!$('#lobby').hidden) subscribeBoard();
   else if (!$('#ovSetup').hidden) { $('#mpBtn').disabled = false; $('#mpBtn').textContent = 'Kisa-aulaan'; }
+  if (!$('#words').hidden && !$('#wjStart').hidden) $('#wjMpBtn').disabled = false;
 });
 })();
 </script>

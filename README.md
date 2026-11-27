@@ -1,6 +1,6 @@
 # Virra Arcade
 
-Työpaikan pelisali selaimessa. Ensimmäinen peli on **Viemäri Rally**: ylhäältä kuvattu ajopeli kahdella radalla
+Työpaikan pelisali selaimessa. Pelit: **Viemäri Rally**, **Snake** ja **Sanajahti**. Ensimmäinen peli on **Viemäri Rally**: ylhäältä kuvattu ajopeli kahdella radalla
 (Hervanta Hockenheim Circuit ja Suorama Sepang Circuit), yhteisajolla, livesijoituksilla ja yhteisellä tulostaulukolla.
 
 ## Rakenne
@@ -10,6 +10,7 @@ Työpaikan pelisali selaimessa. Ensimmäinen peli on **Viemäri Rally**: ylhää
 | `index.html` | Koko peli: pelisalin etusivu ja Viemäri Rally |
 | `firebase-config.js` | Firebase-projektin asetukset (`null` = paikallinen tila ilman yhteistä tietokantaa) |
 | `database.rules.json` | Firebase Realtime Databasen tietoturvasäännöt |
+| `words-fi.txt` | Sanajahdin sanasto: Kotimaisten kielten tutkimuskeskuksen nykysuomen sanalista (GNU LGPL), siivottu perusmuodot |
 
 ## Käyttöönotto
 
