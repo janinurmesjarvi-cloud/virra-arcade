@@ -71,6 +71,16 @@ button, input { font: inherit; color: inherit; }
 .btn-go:hover { background: #ffc94f; }
 .btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
 .btn-ghost:hover { border-color: var(--muted); }
+.col { display: grid; gap: 24px; min-width: 0; }
+.chip.live { color: var(--water); border-color: var(--water); }
+.here { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.here li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 2px; border-bottom: 1px solid rgba(51,65,60,.55); }
+.here li:last-child { border-bottom: 0; }
+.here .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.here .nm small { font-weight: 400; color: var(--muted); }
+.here .wh { font-size: 13px; color: var(--muted); text-align: right; }
+.here .wh.race { color: var(--hazard); }
+.here .empty { display: block; padding: 10px 2px; color: var(--muted); border: 0; }
 .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .board-head small { color: var(--muted); font-family: var(--f-data); font-size: 12px; }
 .table-wrap { overflow-x: auto; }
@@ -200,6 +210,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         </div>
       </article>
 
+      <div class="col">
       <section class="panel" aria-labelledby="boardTitle">
         <div class="panel-body">
           <div class="board-head">
@@ -216,6 +227,17 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <div class="note" id="boardNote">Yhdistetään tulostaulukkoon…</div>
         </div>
       </section>
+
+      <section class="panel" aria-labelledby="hereTitle">
+        <div class="panel-body">
+          <div class="board-head">
+            <h2 id="hereTitle">Paikalla nyt</h2>
+            <span class="chip live" id="hereCount">–</span>
+          </div>
+          <ul class="here" id="hereList"></ul>
+        </div>
+      </section>
+      </div>
     </div>
 
     <div class="soon"><div><strong>Peli 02</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
@@ -622,6 +644,19 @@ function FirebaseNet(cfg) {
     if (roomRef) { roomRef.off(); meRef.onDisconnect().cancel(); meRef.remove(); }
     roomRef = meRef = null;
   };
+  let presRef = null, presHb = 0, presData = null;
+  self.setPresence = info => {
+    presRef = presRef || db.ref('presence/' + self.uid);
+    if (!presData) presRef.onDisconnect().remove();
+    presData = info;
+    presRef.set(Object.assign({}, info, { t: TS() }));
+    clearInterval(presHb); presHb = setInterval(() => presRef.update({ t: TS() }), 20000);
+  };
+  self.watchPresence = cb => {
+    const r = db.ref('presence'), h = s => cb(s.val() || {});
+    r.on('value', h, () => cb({}));
+    return () => r.off('value', h);
+  };
   self.startRace = (laps, parts, force) => roomRef.child('state').transaction(cur => {
     if (cur && cur.status === 'race' && !force) return;
     return { status: 'race', raceId: 'r' + self.serverNow().toString(36) + Math.random().toString(36).slice(2, 6), laps, startAt: self.serverNow() + 5000, parts };
@@ -672,6 +707,21 @@ function LocalNet() {
   };
   self.updateMe = p => { if (!me) return; Object.assign(me, p, { t: Date.now() }); post({ type: 'me', track, uid: self.uid, me }); emit(); };
   self.leaveRoom = () => { if (track) post({ type: 'leave', track, uid: self.uid }); clearInterval(hb); track = cb = me = null; };
+  // presence between tabs of this browser
+  const pres = {}; let presMe = null, presCbs = new Set();
+  const presEmit = () => presCbs.forEach(f => f(Object.assign({}, pres, presMe ? { [self.uid]: presMe } : {})));
+  let pbc = null; try { pbc = new BroadcastChannel('virra-presence'); } catch (e) {}
+  if (pbc) pbc.onmessage = e => { const m = e.data || {}; if (m.uid === self.uid) return;
+    if (m.type === 'here') pres[m.uid] = m.info; else if (m.type === 'gone') delete pres[m.uid]; else if (m.type === 'who' && presMe) pbc.postMessage({ type: 'here', uid: self.uid, info: presMe });
+    presEmit(); };
+  self.setPresence = info => {
+    presMe = Object.assign({}, info, { t: Date.now() });
+    try { pbc && pbc.postMessage({ type: 'here', uid: self.uid, info: presMe }); } catch (e) {}
+    presEmit();
+  };
+  setInterval(() => { if (presMe) self.setPresence(presMe); }, 20000);
+  window.addEventListener('pagehide', () => { try { pbc && pbc.postMessage({ type: 'gone', uid: self.uid }); } catch (e) {} });
+  self.watchPresence = cb => { presCbs.add(cb); try { pbc && pbc.postMessage({ type: 'who', uid: self.uid }); } catch (e) {} presEmit(); return () => presCbs.delete(cb); };
   self.startRace = async (laps, parts, force) => {
     if (room.state && room.state.status === 'race' && !force) return false;
     room.state = { status: 'race', raceId: 'r' + Date.now().toString(36), laps, startAt: Date.now() + 5000, parts };
@@ -693,6 +743,52 @@ function LocalNet() {
 const FB_CFG = window.VIRRA_FIREBASE && window.VIRRA_FIREBASE.apiKey ? window.VIRRA_FIREBASE : null;
 let Net = FB_CFG && window.firebase ? FirebaseNet(FB_CFG) : LocalNet();
 let netReady = false, netMsg = '';
+
+/* ================= Presence ("Paikalla nyt") ================= */
+const PRESENCE_FRESH = 70000;
+let whereNow = { where: 'arcade' }, presUnsub = null, presAll = {};
+function setWhere(where, extra) {
+  whereNow = Object.assign({ where }, extra || {});
+  pushPresence();
+}
+function pushPresence() {
+  if (!netReady || !Net.setPresence) return;
+  Net.setPresence(Object.assign({ name: (DB.prefs.name || '').trim().slice(0, 16), color: DB.prefs.color || '' }, whereNow));
+}
+function whereText(p) {
+  const tr = p.track ? (TRACKS.find(t => t.id === p.track) || {}).name : '';
+  switch (p.where) {
+    case 'rally-menu': return ['Viemäri Rally · valitsee rataa', ''];
+    case 'rally-lobby': return ['Kisa-aulassa · ' + (tr || ''), ''];
+    case 'rally-race': return ['Ajaa kisaa · ' + (tr || ''), 'race'];
+    case 'rally-solo': return ['Harjoittelee · ' + (tr || ''), ''];
+    default: return ['Pelisalissa', ''];
+  }
+}
+function renderPresence() {
+  const ul = $('#hereList'); if (!ul) return;
+  ul.textContent = '';
+  const now = Net.serverNow ? Net.serverNow() : Date.now();
+  const list = Object.entries(presAll).filter(([, p]) => p && now - (p.t || 0) < PRESENCE_FRESH)
+    .sort(([a, pa], [b, pb]) => (b === Net.uid) - (a === Net.uid) || (pa.name || '~').localeCompare(pb.name || '~', 'fi'));
+  $('#hereCount').textContent = netReady ? list.length + ' paikalla' : '–';
+  if (!netReady) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Yhdistetään…'; ul.appendChild(li); return; }
+  for (const [uid, p] of list) {
+    const li = document.createElement('li');
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || 'var(--muted)');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name || 'Nimetön vieras';
+    if (uid === Net.uid) { const sm = document.createElement('small'); sm.textContent = ' (sinä)'; nm.appendChild(sm); }
+    const [txt, cls] = whereText(p);
+    const wh = document.createElement('span'); wh.className = 'wh ' + cls; wh.textContent = txt;
+    li.append(d, nm, wh); ul.appendChild(li);
+  }
+  if (list.length <= 1) {
+    const li = document.createElement('li'); li.className = 'empty';
+    li.textContent = 'Muita ei ole vielä paikalla. Jaa linkki kollegoille, niin näette toisenne täällä.';
+    ul.appendChild(li);
+  }
+}
+setInterval(() => { if ($('#game').hidden) renderPresence(); }, 15000);
 
 /* ================= Lobby ================= */
 const thumbs = {};
@@ -1010,6 +1106,7 @@ const selectedLaps = () => +(document.querySelector('input[name=laps]:checked') 
 
 function openSetup() {
   leaveMp();
+  setWhere('rally-menu');
   state = 'menu';
   settings.track = DB.prefs.track || settings.track;
   resetRace();
@@ -1026,6 +1123,7 @@ function openSetup() {
 function startRace() {
   if (mp) return;
   leaveMp();
+  setWhere('rally-solo', { track: settings.track });
   initAudio();
   if (AC && AC.state === 'suspended') AC.resume();
   resetRace();
@@ -1131,6 +1229,7 @@ function meInfo(mode) {
 }
 function enterLobby() {
   mp = null; remotes = {};
+  setWhere('rally-lobby', { track: settings.track });
   state = 'menu'; resetRace();
   ['#ovSetup', '#ovFinish', '#ovPause'].forEach(s => $(s).hidden = true);
   $('#hud').hidden = true; $('#speedo').hidden = true; $('#countdown').hidden = true; $('#toast').hidden = true;
@@ -1191,6 +1290,7 @@ function maybeEndRace() {
 
 function startMpRace(st) {
   mp = { raceId: st.raceId, startAt: st.startAt, parts: st.parts, laps: st.laps };
+  setWhere('rally-race', { track: settings.track });
   settings.laps = st.laps;
   initAudio(); if (AC && AC.state === 'suspended') AC.resume();
   resetRace(st.parts[Net.uid]);
@@ -1484,6 +1584,8 @@ function route() {
     if (AC && AC.state === 'running') AC.suspend();
     leaveMp();
     subscribeBoard();
+    setWhere('arcade');
+    renderPresence();
   }
 }
 window.__viemari = () => ({ car, race, P, N, keys, state, mp, room, remotes, net: Net });
@@ -1497,6 +1599,9 @@ Net.init().catch(err => {
   netMsg = 'Yhteyttä yhteiseen tietokantaan ei saatu: tulokset tallentuvat vain tähän selaimeen.';
 }).finally(() => {
   netReady = true;
+  if (presUnsub) presUnsub();
+  presUnsub = Net.watchPresence(all => { presAll = all; if ($('#game').hidden) renderPresence(); });
+  pushPresence();
   if ($('#game').hidden) subscribeBoard();
   else if (!$('#ovSetup').hidden) { $('#mpBtn').disabled = false; $('#mpBtn').textContent = 'Kisa-aulaan'; }
 });
