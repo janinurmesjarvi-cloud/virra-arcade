@@ -80,7 +80,7 @@ button, input { font: inherit; color: inherit; }
 .here .nm small { font-weight: 400; color: var(--muted); }
 .here .wh { font-size: 13px; color: var(--muted); text-align: right; }
 .here .wh.race { color: var(--hazard); }
-.here .empty { display: block; padding: 10px 2px; color: var(--muted); border: 0; }
+.here .empty { display: block; grid-column: 1 / -1; padding: 10px 2px; color: var(--muted); border: 0; }
 .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .board-head small { color: var(--muted); font-family: var(--f-data); font-size: 12px; }
 .table-wrap { overflow-x: auto; }
@@ -183,7 +183,9 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .sn-card .card-body h2 { font-family: var(--f-display); }
 .sn-score { font-family: var(--f-lcd); font-size: 44px; line-height: 1; color: var(--fg); }
 .snake-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-width: 100%; background: var(--lcd); border-bottom: 1px solid var(--line); }
-#boardGames label { font-size: 13px; }
+.here-panel .here { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: 24px; }
+.game-row { align-items: stretch; }
+.game-row .board { align-self: start; }
 
 /* multiplayer */
 .hud .pos { font-family: var(--f-display); font-size: 20px; color: var(--fg); }
@@ -219,8 +221,17 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       <p>Lyhyitä pelejä kahvitauolle. Jokaisella pelillä on oma tulostaulukkonsa, ja ykkössija ratkeaa kaikkien aikojen parhaalla tuloksella.</p>
     </header>
 
-    <div class="grid">
-      <div class="col">
+    <section class="panel here-panel" aria-labelledby="hereTitle">
+      <div class="panel-body">
+        <div class="board-head">
+          <h2 id="hereTitle">Paikalla nyt</h2>
+          <span class="chip live" id="hereCount">–</span>
+        </div>
+        <ul class="here" id="hereList"></ul>
+      </div>
+    </section>
+
+    <div class="grid game-row">
       <article class="panel game-card">
         <div class="previews" id="previews"></div>
         <div class="panel-body">
@@ -236,6 +247,25 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         </div>
       </article>
 
+      <section class="panel board" aria-labelledby="rallyTitle">
+        <div class="panel-body">
+          <div class="board-head">
+            <h2 id="rallyTitle">Tulostaulukko</h2>
+            <small>Viemäri Rally</small>
+          </div>
+          <div class="seg tabs" id="boardTabs" role="radiogroup" aria-label="Rata"></div>
+          <div class="table-wrap">
+            <table>
+              <thead id="rallyHead"><tr><th>#</th><th>Kuljettaja</th><th class="num">Voitot</th><th class="num">Paras kierros</th></tr></thead>
+              <tbody id="rallyBody"></tbody>
+            </table>
+          </div>
+          <div class="note" id="rallyNote">Yhdistetään tulostaulukkoon…</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid game-row">
       <article class="panel snake-card">
         <canvas id="snPreview" width="600" height="400" role="img" aria-label="Viemärimato-pelin näyttö"></canvas>
         <div class="panel-body">
@@ -250,39 +280,22 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <div><a class="btn btn-go" href="#viemarimato" id="snPlayBtn">Pelaa ▸</a></div>
         </div>
       </article>
-      </div>
 
-      <div class="col">
-      <section class="panel" aria-labelledby="boardTitle">
+      <section class="panel board" aria-labelledby="snakeTitle">
         <div class="panel-body">
           <div class="board-head">
-            <h2 id="boardTitle">Tulostaulukko</h2>
+            <h2 id="snakeTitle">Tulostaulukko</h2>
+            <small>Viemärimato</small>
           </div>
-          <div class="seg tabs" id="boardGames" role="radiogroup" aria-label="Peli">
-            <input type="radio" name="boardGame" id="bg-rally" value="rally" checked><label for="bg-rally">Viemäri Rally</label>
-            <input type="radio" name="boardGame" id="bg-snake" value="snake"><label for="bg-snake">Viemärimato</label>
-          </div>
-          <div class="seg tabs" id="boardTabs" role="radiogroup" aria-label="Rata"></div>
           <div class="table-wrap">
             <table>
-              <thead id="boardHead"><tr><th>#</th><th>Kuljettaja</th><th class="num">Voitot</th><th class="num">Paras kierros</th></tr></thead>
-              <tbody id="boardBody"></tbody>
+              <thead id="snakeHead"><tr><th>#</th><th>Pelaaja</th><th class="num">Pelit</th><th class="num">Ennätys</th></tr></thead>
+              <tbody id="snakeBody"></tbody>
             </table>
           </div>
-          <div class="note" id="boardNote">Yhdistetään tulostaulukkoon…</div>
+          <div class="note" id="snakeNote">Yhdistetään tulostaulukkoon…</div>
         </div>
       </section>
-
-      <section class="panel" aria-labelledby="hereTitle">
-        <div class="panel-body">
-          <div class="board-head">
-            <h2 id="hereTitle">Paikalla nyt</h2>
-            <span class="chip live" id="hereCount">–</span>
-          </div>
-          <ul class="here" id="hereList"></ul>
-        </div>
-      </section>
-      </div>
     </div>
 
     <div class="soon"><div><strong>Peli 03</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
@@ -948,61 +961,49 @@ function buildLobbyTracks() {
   });
 }
 let boardTrack = () => (document.querySelector('input[name=boardTrack]:checked') || { value: TRACKS[0].id }).value;
-let boardUnsub = null, boardRows = [];
-const boardGame = () => (document.querySelector('input[name=boardGame]:checked') || { value: 'rally' }).value;
-function subscribeBoard() {
-  if (boardUnsub) { boardUnsub(); boardUnsub = null; }
-  $('#boardTabs').hidden = boardGame() !== 'rally';
-  boardRows = [];
-  if (!netReady) { renderBoard(); return; }
-  boardUnsub = boardGame() === 'snake'
-    ? Net.watchScores('snake', rows => { boardRows = rows; renderBoard(); })
-    : Net.watchBoard(boardTrack(), rows => { boardRows = rows; renderBoard(); });
+let rallyUnsub = null, snakeUnsub = null, rallyRows = [], snakeRows = [];
+function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); }
+function subscribeRallyBoard() {
+  if (rallyUnsub) { rallyUnsub(); rallyUnsub = null; }
+  rallyRows = [];
+  if (netReady) rallyUnsub = Net.watchBoard(boardTrack(), rows => { rallyRows = rows; renderRallyBoard(); });
+  renderRallyBoard();
 }
-function setBoardHead(cols) {
-  const tr = document.createElement('tr');
-  cols.forEach(([t, cl]) => { const th = document.createElement('th'); th.textContent = t; if (cl) th.className = cl; tr.appendChild(th); });
-  $('#boardHead').textContent = ''; $('#boardHead').appendChild(tr);
+function subscribeSnakeBoard() {
+  if (snakeUnsub) { snakeUnsub(); snakeUnsub = null; }
+  snakeRows = [];
+  if (netReady) snakeUnsub = Net.watchScores('snake', rows => { snakeRows = rows; renderSnakeBoard(); });
+  renderSnakeBoard();
+}
+function boardNote(id, sharedText) {
+  $(id).textContent = !netReady ? 'Yhdistetään tulostaulukkoon…' : Net.kind === 'firebase'
+    ? sharedText : (netMsg || 'Yhteistä tietokantaa ei ole kytketty: tulokset tallentuvat vain tähän selaimeen.');
+}
+function fillBoard(bodyId, rows, cellsOf, emptyText) {
+  const body = $(bodyId); body.textContent = '';
+  if (!rows.length) {
+    const tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = 4; td.className = 'empty'; td.textContent = emptyText;
+    tr.appendChild(td); body.appendChild(tr); return;
+  }
+  rows.forEach((p, i) => {
+    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
+    for (const [t, cl] of cellsOf(p, i)) { const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td); }
+    body.appendChild(tr);
+  });
 }
 function renderSnakeBoard() {
-  const body = $('#boardBody'); body.textContent = '';
-  setBoardHead([['#'], ['Pelaaja'], ['Pelit', 'num'], ['Ennätys', 'num']]);
-  $('#boardNote').textContent = !netReady ? 'Yhdistetään tulostaulukkoon…' : Net.kind === 'firebase'
-    ? 'Ennätys on parhaat pisteet yhdestä pelistä.' : (netMsg || 'Yhteistä tietokantaa ei ole kytketty: tulokset tallentuvat vain tähän selaimeen.');
-  const rows = boardRows.filter(p => p && p.name && p.best > 0).sort((a, b) => b.best - a.best).slice(0, 10);
-  if (!rows.length) {
-    const tr = document.createElement('tr'), td = document.createElement('td');
-    td.colSpan = 4; td.className = 'empty'; td.textContent = 'Ei vielä tuloksia. Pelaa ensimmäinen peli, niin nimesi nousee tänne.';
-    tr.appendChild(td); body.appendChild(tr); return;
-  }
-  rows.forEach((p, i) => {
-    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
-    for (const [t, cl] of [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.games || 0), 'num'], [String(p.best), 'num']]) {
-      const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td);
-    }
-    body.appendChild(tr);
-  });
+  boardNote('#snakeNote', 'Ennätys on parhaat pisteet yhdestä pelistä.');
+  const rows = snakeRows.filter(p => p && p.name && p.best > 0).sort((a, b) => b.best - a.best).slice(0, 10);
+  fillBoard('#snakeBody', rows, (p, i) => [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.games || 0), 'num'], [String(p.best), 'num']],
+    'Ei vielä tuloksia. Pelaa ensimmäinen peli, niin nimesi nousee tänne.');
 }
-function renderBoard() {
-  if (boardGame() === 'snake') return renderSnakeBoard();
-  setBoardHead([['#'], ['Kuljettaja'], ['Voitot', 'num'], ['Paras kierros', 'num']]);
-  const body = $('#boardBody'); body.textContent = '';
-  $('#boardNote').textContent = !netReady ? 'Yhdistetään tulostaulukkoon…' : Net.kind === 'firebase'
-    ? 'Yhteinen tulostaulukko. Voitot tulevat kisa-aulan kisoista, joissa on vähintään kaksi kuljettajaa.'
-    : (netMsg || 'Yhteistä tietokantaa ei ole kytketty: tulokset tallentuvat vain tähän selaimeen.');
-  const rows = boardRows.filter(p => p && p.name && (p.bestLap != null || p.wins))
+function renderRallyBoard() {
+  boardNote('#rallyNote', 'Voitot tulevat kisa-aulan kisoista, joissa on vähintään kaksi kuljettajaa.');
+  const rows = rallyRows.filter(p => p && p.name && (p.bestLap != null || p.wins))
     .sort((a, b) => (a.bestLap == null) - (b.bestLap == null) || (a.bestLap - b.bestLap) || ((b.wins || 0) - (a.wins || 0))).slice(0, 10);
-  if (!rows.length) {
-    const tr = document.createElement('tr'), td = document.createElement('td');
-    td.colSpan = 4; td.className = 'empty'; td.textContent = 'Ei vielä tuloksia. Aja ensimmäinen kierros, niin nimesi nousee tänne.';
-    tr.appendChild(td); body.appendChild(tr); return;
-  }
-  rows.forEach((p, i) => {
-    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
-    const cells = [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.wins || 0), 'num'], [fmt(p.bestLap), 'num']];
-    for (const [t, cl] of cells) { const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td); }
-    body.appendChild(tr);
-  });
+  fillBoard('#rallyBody', rows, (p, i) => [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.wins || 0), 'num'], [fmt(p.bestLap), 'num']],
+    'Ei vielä tuloksia. Aja ensimmäinen kierros, niin nimesi nousee tänne.');
 }
 
 /* ================= Game state ================= */
@@ -1305,8 +1306,7 @@ $('#nameIn').addEventListener('input', () => { $('#nameErr').hidden = true; upda
 document.addEventListener('change', e => {
   if (e.target.name === 'laps') updateSetupPb();
   if (e.target.name === 'track') { updateSetupPb(); settings.track = e.target.value; if (state === 'menu') resetRace(); }
-  if (e.target.name === 'boardTrack') { DB.prefs.boardTrack = e.target.value; saveDB(DB); subscribeBoard(); }
-  if (e.target.name === 'boardGame') { DB.prefs.boardGame = e.target.value; saveDB(DB); subscribeBoard(); }
+  if (e.target.name === 'boardTrack') { DB.prefs.boardTrack = e.target.value; saveDB(DB); subscribeRallyBoard(); }
 });
 function pause() {
   if (state !== 'race' && state !== 'countdown') return;
@@ -1971,7 +1971,6 @@ function route() {
 window.__viemari = () => ({ car, race, P, N, keys, state, mp, room, remotes, net: Net });
 window.addEventListener('hashchange', route);
 makeThumbs(); buildLobbyTracks(); drawSnakePreview();
-{ const bg = document.getElementById('bg-' + (DB.prefs.boardGame || 'rally')); if (bg) bg.checked = true; }
 loadTrack(settings.track); resetRace();
 route();
 Net.init().catch(err => {
