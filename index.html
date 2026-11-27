@@ -160,14 +160,18 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .steer-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(242,182,50,.55); border: 2px solid var(--hazard); }
 .tbtn.on { background: rgba(242,182,50,.45); border-color: var(--hazard); }
 @media (prefers-reduced-motion: reduce) { .mast h1 { text-shadow: none; } }
-/* ---------- Viemärimato (LCD snake) ---------- */
+/* ---------- Snake (LCD) ---------- */
 :root { --lcd: #c3cf9f; --lcd-ink: #26331a; --lcd-dim: #a9b886; --f-lcd: "Silkscreen", var(--f-data); }
+#snake .overlay { padding-top: calc(70px + env(safe-area-inset-top, 0px)); }
 #snake { position: fixed; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 30%, rgba(90,167,154,.10), transparent 70%), var(--ink); overflow: auto; touch-action: manipulation; }
 .sn-wrap { min-height: 100%; display: grid; grid-auto-rows: max-content; gap: 14px; justify-items: center; align-content: start;
   padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.sn-top { width: 100%; max-width: 760px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sn-top { position: relative; z-index: 5; width: 100%; max-width: 760px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sn-top .btn { padding: 8px 14px; font-size: 14px; }
+.sn-btns { display: flex; gap: 8px; }
+#snMusic { font-size: 20px; color: var(--muted); }
+#snMusic[aria-pressed="true"] { color: var(--ink); background: var(--hazard); border-color: var(--hazard); }
 .sn-title { font-family: var(--f-display); color: var(--hazard); font-size: 22px; }
 .sn-device { background: #1b2421; border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: inset 0 2px 0 rgba(255,255,255,.04), 0 20px 50px rgba(0,0,0,.5); max-width: 100%; }
 .sn-lcd { position: relative; background: var(--lcd); border-radius: 6px; padding: 8px; box-shadow: inset 0 0 0 2px #8f9d6c, inset 0 6px 18px rgba(0,0,0,.18); }
@@ -267,17 +271,17 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 
     <div class="grid game-row">
       <article class="panel snake-card">
-        <canvas id="snPreview" width="600" height="400" role="img" aria-label="Viemärimato-pelin näyttö"></canvas>
+        <canvas id="snPreview" width="600" height="400" role="img" aria-label="Snake-pelin näyttö"></canvas>
         <div class="panel-body">
           <div class="eyebrow">Peli 02</div>
-          <h2>Viemärimato</h2>
+          <h2>Snake</h2>
           <p style="margin:0;color:var(--muted)">Vanhan kännykän matopeli viemärissä. Syö, kasva ja nappaa torakat bonuspisteiksi, mutta älä törmää seinään tai omaan häntääsi.</p>
           <div class="meta">
             <span class="chip">Yksinpeli</span>
             <span class="chip">Tasot 1–9</span>
             <span class="chip">← ↑ → ↓ / pyyhkäisy</span>
           </div>
-          <div><a class="btn btn-go" href="#viemarimato" id="snPlayBtn">Pelaa ▸</a></div>
+          <div><a class="btn btn-go" href="#snake" id="snPlayBtn">Pelaa ▸</a></div>
         </div>
       </article>
 
@@ -285,7 +289,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         <div class="panel-body">
           <div class="board-head">
             <h2 id="snakeTitle">Tulostaulukko</h2>
-            <small>Viemärimato</small>
+            <small>Snake</small>
           </div>
           <div class="table-wrap">
             <table>
@@ -307,8 +311,11 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
   <div class="sn-wrap">
     <header class="sn-top">
       <a class="btn btn-ghost" href="#">← Pelisali</a>
-      <div class="sn-title">Viemärimato</div>
-      <button class="iconbtn" id="snMute" aria-label="Ääni päälle tai pois">🔊</button>
+      <div class="sn-title">Snake</div>
+      <div class="sn-btns">
+        <button class="iconbtn" id="snMusic" aria-pressed="false" title="Musiikki päälle/pois (N)" aria-label="Musiikki">♪</button>
+        <button class="iconbtn" id="snMute" title="Äänitehosteet päälle/pois (M)" aria-label="Äänitehosteet päälle tai pois">🔊</button>
+      </div>
     </header>
     <div class="sn-device">
       <div class="sn-lcd">
@@ -323,14 +330,14 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       <button class="r" data-d="right" aria-label="Oikealle">▶</button>
       <button class="d" data-d="down" aria-label="Alas">▼</button>
     </div>
-    <p class="sn-help" id="snHelp"><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> ohjaus · <kbd>P</kbd> tauko · <kbd>Enter</kbd> uusi peli · <kbd>M</kbd> ääni</p>
+    <p class="sn-help" id="snHelp"><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> ohjaus · <kbd>P</kbd> tauko · <kbd>Enter</kbd> uusi peli · <kbd>N</kbd> musiikki · <kbd>M</kbd> tehosteet</p>
   </div>
 
   <div class="overlay" id="snStart">
     <form class="card sn-card" id="snForm" autocomplete="off">
       <div class="hazard-band"></div>
       <div class="card-body">
-        <h2>Viemärimato</h2>
+        <h2>Snake</h2>
         <p class="sub">Syö · kasva · älä törmää</p>
         <div class="field">
           <label for="snName">Pelaajan nimi</label>
@@ -900,7 +907,7 @@ function whereText(p) {
     case 'rally-lobby': return ['Kisa-aulassa · ' + (tr || ''), ''];
     case 'rally-race': return ['Ajaa kisaa · ' + (tr || ''), 'race'];
     case 'rally-solo': return ['Harjoittelee · ' + (tr || ''), ''];
-    case 'snake': return ['Pelaa Viemärimatoa', 'race'];
+    case 'snake': return ['Pelaa Snakea', 'race'];
     default: return ['Pelisalissa', ''];
   }
 }
@@ -1725,7 +1732,7 @@ function frame(t) {
   updateEngine(Math.min(1, Math.hypot(car.vx, car.vy) / MAX), car.throttle || 0);
 }
 
-/* ================= Viemärimato ================= */
+/* ================= Snake ================= */
 const SN_COLS = 24, SN_ROWS = 16, SN_FOOD_PER_LEVEL = 5;
 const SN_BUG = ['#..#', '.##.', '####', '#..#'];
 const SN_FOOD = ['.#.', '#.#', '.#.'];
@@ -1789,6 +1796,7 @@ function snStats() { const p = DB.players[keyOf(DB.prefs.name || '')]; return (p
 
 function snGameOver(won) {
   snState = 'over';
+  musStop();
   beep(won ? 880 : 130, won ? 0.3 : 0.45, 0.14, won ? 'square' : 'sawtooth');
   const name = (DB.prefs.name || '').trim(), score = sn.score;
   DB = Object.assign(loadDB(), { prefs: DB.prefs }); DB.players = DB.players || {};
@@ -1811,14 +1819,76 @@ function snGameOver(won) {
   snHud();
 }
 
+/* Original chiptune loop for Snake: 4 bars of eighths (A minor), tempo follows the level. */
+const MUS_LEAD = [69,0,72,76,74,72,69,0,  67,0,71,74,72,71,67,0,  65,69,72,77,76,72,69,72,  76,0,74,0,71,0,68,0];
+const MUS_LEAD_B = [81,0,79,76,77,76,72,0,  79,0,74,71,74,76,79,0,  77,76,72,69,72,76,77,79,  80,0,76,0,74,0,71,0];
+const MUS_BASS = [45,45,40,45,  43,43,38,43,  41,41,48,41,  40,40,35,40];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const MUS = { on: !!DB.prefs.music, timer: 0, step: 0, bar: 0, next: 0, out: null, noise: null };
+function musTone(type, freq, t, dur, vol, slideTo) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(MUS.out); o.start(t); o.stop(t + dur + 0.02);
+}
+function musHat(t, vol) {
+  if (!MUS.noise) {
+    const b = AC.createBuffer(1, AC.sampleRate * 0.05, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    MUS.noise = b;
+  }
+  const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  f.type = 'highpass'; f.frequency.value = 6000; src.buffer = MUS.noise;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+  src.connect(f); f.connect(g); g.connect(MUS.out); src.start(t); src.stop(t + 0.05);
+}
+function musStep(i, t, e) {
+  const lvl = (sn && sn.level) || 1, part = lvl >= 4 && (MUS.bar % 2 === 1) ? MUS_LEAD_B : MUS_LEAD;
+  const n = part[i]; if (n) musTone('square', mtof(n), t, e * 0.85, 0.045);
+  if (i % 2 === 0) musTone('triangle', mtof(MUS_BASS[i / 2]), t, e * 1.7, 0.16);
+  if (i % 4 === 0) musTone('sine', 140, t, 0.12, 0.22, 45);
+  if (i % 2 === 1) musHat(t, lvl >= 6 ? 0.05 : 0.03);
+  if (lvl >= 6 && i % 2 === 0) musHat(t, 0.015);
+}
+function musTick() {
+  if (!AC || !MUS.out) return;
+  const lvl = (sn && sn.level) || 1, eighth = 60 / (112 + (lvl - 1) * 7) / 2;
+  if (MUS.next < AC.currentTime) MUS.next = AC.currentTime + 0.02;
+  while (MUS.next < AC.currentTime + 0.12) {
+    musStep(MUS.step, MUS.next, eighth);
+    MUS.step = (MUS.step + 1) % 32; if (MUS.step === 0) MUS.bar++;
+    MUS.next += eighth;
+  }
+}
+function musStart() {
+  if (!MUS.on || MUS.timer || snState !== 'play') return;
+  initAudio(); if (!AC) return;
+  if (AC.state === 'suspended') AC.resume();
+  MUS.out = AC.createGain(); MUS.out.gain.value = 0.55; MUS.out.connect(AC.destination);
+  MUS.step = 0; MUS.bar = 0; MUS.next = AC.currentTime + 0.05;
+  MUS.timer = setInterval(musTick, 25); musTick();
+}
+function musStop() {
+  clearInterval(MUS.timer); MUS.timer = 0;
+  if (MUS.out && AC) { const g = MUS.out; g.gain.setTargetAtTime(0, AC.currentTime, 0.04); setTimeout(() => g.disconnect(), 400); }
+  MUS.out = null;
+}
+function musSet(on) {
+  MUS.on = on; DB.prefs.music = on; saveDB(DB);
+  $('#snMusic').setAttribute('aria-pressed', String(on));
+  if (on) musStart(); else musStop();
+}
+
 function snStart() {
   initAudio(); if (AC && AC.state === 'suspended') AC.resume();
   sn = snNew(); snState = 'play';
   $('#snStart').hidden = true; $('#snOver').hidden = true;
   setWhere('snake'); snHud();
+  musStop(); musStart();
 }
 function snPause() {
-  if (snState === 'play') { snState = 'pause'; } else if (snState === 'pause') { snState = 'play'; snLast = performance.now(); }
+  if (snState === 'play') { snState = 'pause'; musStop(); } else if (snState === 'pause') { snState = 'play'; snLast = performance.now(); musStart(); }
 }
 
 function snLayout() {
@@ -1902,7 +1972,7 @@ function openSnake() {
   if (!snRaf) { snLast = performance.now(); snRaf = requestAnimationFrame(snFrame); }
   setTimeout(() => ($('#snName').value ? $('#snForm').querySelector('button[type=submit]') : $('#snName')).focus(), 30);
 }
-function closeSnake() { if (snRaf) cancelAnimationFrame(snRaf); snRaf = 0; snState = 'menu'; }
+function closeSnake() { if (snRaf) cancelAnimationFrame(snRaf); snRaf = 0; snState = 'menu'; musStop(); }
 
 $('#snForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -1913,6 +1983,8 @@ $('#snForm').addEventListener('submit', e => {
   snStart();
 });
 $('#snAgain').addEventListener('click', snStart);
+$('#snMusic').addEventListener('click', () => musSet(!MUS.on));
+$('#snMusic').setAttribute('aria-pressed', String(MUS.on));
 $('#snMute').addEventListener('click', () => { initAudio(); setMuted(!muted); $('#snMute').textContent = muted ? '🔇' : '🔊'; });
 window.addEventListener('keydown', e => {
   if ($('#snake').hidden || e.target.tagName === 'INPUT') return;
@@ -1922,6 +1994,7 @@ window.addEventListener('keydown', e => {
   if (k === 'p' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); snPause(); }
   else if (e.key === 'Enter' && snState === 'over' && !$('#snOver').hidden) { e.preventDefault(); snStart(); }
   else if (k === 'm') { initAudio(); setMuted(!muted); $('#snMute').textContent = muted ? '🔇' : '🔊'; }
+  else if (k === 'n') musSet(!MUS.on);
 });
 document.querySelectorAll('#snPad button').forEach(b => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); b.dataset.d === 'pause' ? snPause() : snTurn(b.dataset.d); });
@@ -1938,11 +2011,11 @@ $('#snake').addEventListener('pointermove', e => {
   snSwipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
 ['pointerup', 'pointercancel'].forEach(ev => $('#snake').addEventListener(ev, () => { snSwipe = null; }));
-window.__mato = () => ({ sn, snState, turn: snTurn, step: snStep });
+window.__mato = () => ({ sn, snState, turn: snTurn, step: snStep, mus: MUS, ac: AC });
 
 /* ================= Routing ================= */
 function route() {
-  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#viemarimato';
+  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato';
   $('#lobby').hidden = inGame || inSnake;
   $('#game').hidden = !inGame;
   $('#snake').hidden = !inSnake;
