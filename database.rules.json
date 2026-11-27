@@ -4,7 +4,9 @@
     ".write": false,
     "presence": {
       ".read": "auth != null",
-      "$uid": { ".write": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
     "words": {
       "board": {
@@ -12,21 +14,66 @@
         "$player": {
           ".write": "auth != null && newData.exists()",
           ".validate": "newData.hasChildren(['name', 'best', 'rounds', 'wins'])",
-          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
-          "best": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
-          "rounds": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-          "wins": { ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() <= data.val() + 1)" },
-          "longest": { ".validate": "newData.isString() && newData.val().length <= 25" },
-          "updated": { ".validate": "newData.isNumber()" },
-          "$other": { ".validate": false }
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+          },
+          "best": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000"
+          },
+          "rounds": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "wins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() <= data.val() + 1)"
+          },
+          "longest": {
+            ".validate": "newData.isString() && newData.val().length <= 25"
+          },
+          "updated": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "rooms": {
         "$room": {
           ".read": "auth != null",
-          "state": { ".write": "auth != null && newData.exists()" },
+          "state": {
+            ".write": "auth != null && newData.exists()"
+          },
           "players": {
-            "$uid": { ".write": "auth != null && auth.uid === $uid" }
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid"
+            }
+          }
+        }
+      },
+      "daily": {
+        ".read": true,
+        "$date": {
+          "$player": {
+            ".write": "auth != null && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['name', 'score', 'words'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "score": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000"
+            },
+            "words": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "longest": {
+              ".validate": "newData.isString() && newData.val().length <= 25"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }
@@ -37,11 +84,21 @@
         "$player": {
           ".write": "auth != null && newData.exists()",
           ".validate": "newData.hasChildren(['name', 'best', 'games'])",
-          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
-          "best": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
-          "games": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-          "updated": { ".validate": "newData.isNumber()" },
-          "$other": { ".validate": false }
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+          },
+          "best": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000"
+          },
+          "games": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "updated": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
@@ -52,22 +109,40 @@
           "$player": {
             ".write": "auth != null && newData.exists()",
             ".validate": "newData.hasChildren(['name', 'races', 'wins'])",
-            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
-            "races": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-            "wins": { ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() <= data.val() + 1)" },
-            "bestLap": { ".validate": "newData.isNumber() && newData.val() > 15" },
-            "updated": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "races": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "wins": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() <= data.val() + 1)"
+            },
+            "bestLap": {
+              ".validate": "newData.isNumber() && newData.val() > 15"
+            },
+            "updated": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       },
       "rooms": {
         "$track": {
           ".read": "auth != null",
-          "state": { ".write": "auth != null && newData.exists()" },
-          "winner": { ".write": "auth != null && newData.exists()" },
+          "state": {
+            ".write": "auth != null && newData.exists()"
+          },
+          "winner": {
+            ".write": "auth != null && newData.exists()"
+          },
           "players": {
-            "$uid": { ".write": "auth != null && auth.uid === $uid" }
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid"
+            }
           }
         }
       }

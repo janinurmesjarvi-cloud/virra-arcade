@@ -291,7 +291,12 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .snake-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-width: 100%; background: var(--lcd); border-bottom: 1px solid var(--line); }
 .here-panel .here { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: 24px; }
 .game-row { align-items: stretch; }
+.daily-promo { background: rgba(255,95,162,.14); border: 1px dashed var(--rust); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--fg); }
+.daily-promo b { color: var(--hazard); display: block; }
+.daily-board { border-top: 6px solid var(--hazard); }
+.daily-btn-done { opacity: .7; }
 .game-row .board { align-self: start; }
+.game-row > .col { align-content: start; }
 
 /* multiplayer */
 .hud .pos { font-family: var(--f-display); font-size: 20px; color: var(--fg); }
@@ -414,15 +419,19 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <div class="eyebrow">Peli 03</div>
           <h2>Sanajahti</h2>
           <p style="margin:0;color:var(--muted)">Etsi kirjainruudukosta suomen kielen sanoja vetämällä kirjaimesta toiseen. Mitä pidempi sana, sitä enemmän pisteitä. Kierros kestää 3 minuuttia, ja mukaan mahtuu 1–20 pelaajaa.</p>
+          <div class="daily-promo"><b>Uutta joka päivä: Päivän ruudukko!</b> Kaikilla on sama ruudukko, ja jokaisella on päivässä yksi yritys. Pelaa silloin kun ehdit ja katso, kuka nousee päivän kärkeen.</div>
           <div class="meta">
             <span class="chip">1–20 pelaajaa</span>
             <span class="chip">4×4 tai 5×5</span>
             <span class="chip">3 min</span>
+            <span class="chip">Päivän ruudukko</span>
           </div>
-          <div><a class="btn btn-go" href="#sanajahti" id="wjPlayBtn">Pelaa ▸</a></div>
+          <div class="actions"><a class="btn btn-go" href="#paivan-ruudukko" id="wjDailyBtn">Päivän ruudukko ▸</a> <a class="btn btn-ghost" href="#sanajahti" id="wjPlayBtn">Vapaa peli / moninpeli</a></div>
+          <div class="pb" id="wjDailyMine"></div>
         </div>
       </article>
 
+      <div class="col">
       <section class="panel board" aria-labelledby="wordsTitle">
         <div class="panel-body">
           <div class="board-head">
@@ -438,6 +447,23 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <div class="note" id="wordsNote">Yhdistetään tulostaulukkoon…</div>
         </div>
       </section>
+
+      <section class="panel board daily-board" aria-labelledby="dailyTitle">
+        <div class="panel-body">
+          <div class="board-head">
+            <h2 id="dailyTitle">Päivän ruudukko</h2>
+            <small id="dailyDate"></small>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Pelaaja</th><th class="num">Sanat</th><th class="num">Pisteet</th><th>Pisin sana</th></tr></thead>
+              <tbody id="dailyBody"></tbody>
+            </table>
+          </div>
+          <div class="note" id="dailyNote">Uusi ruudukko vaihtuu joka yö keskiyöllä.</div>
+        </div>
+      </section>
+      </div>
     </div>
 
     <div class="soon"><div><strong>Peli 04</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
@@ -557,9 +583,11 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       </div>
       <div class="err" id="wjLoadErr" hidden>Sanaston lataus epäonnistui. Päivitä sivu ja yritä uudelleen.</div>
       <div class="actions">
-        <button class="btn btn-go" id="wjMpBtn">Kierrosaulaan</button>
+        <button class="btn btn-go" id="wjDailyStart">Päivän ruudukko</button>
+        <button class="btn btn-ghost" id="wjMpBtn">Kierrosaulaan</button>
         <button class="btn btn-ghost" id="wjSoloBtn">Pelaa yksin</button>
       </div>
+      <div class="pb" id="wjDailyInfo"></div>
       <p class="wj-src">Sanasto: Kotimaisten kielten tutkimuskeskuksen nykysuomen sanalista (GNU LGPL), muokattu.</p>
     </div></div>
   </div>
@@ -1184,6 +1212,16 @@ function FirebaseNet(cfg) {
     if (!cur || cur.roundId !== id || cur.status !== 'play') return;
     return Object.assign({}, cur, { status: 'lobby' });
   });
+  self.watchDaily = (date, cb) => {
+    const r = db.ref('words/daily/' + date), h = s => cb(Object.values(s.val() || {}));
+    r.on('value', h, () => cb([]));
+    return () => r.off('value', h);
+  };
+  self.hasDaily = (date, name) => db.ref('words/daily/' + date + '/' + nameKey(name)).once('value').then(s => s.exists()).catch(() => false);
+  self.submitDaily = (date, name, res) => db.ref('words/daily/' + date + '/' + nameKey(name)).transaction(cur => {
+    if (cur) return;
+    return { name, score: res.score, words: res.words, longest: res.longest || '', at: self.serverNow() };
+  }).catch(e => console.warn('päivän tulos', e));
   self.submitWords = (name, res) => db.ref('words/board/' + nameKey(name)).transaction(cur => {
     cur = cur || { name, best: 0, rounds: 0, wins: 0 };
     cur.name = name; cur.rounds = (cur.rounds || 0) + 1; cur.wins = (cur.wins || 0) + (res.won ? 1 : 0);
@@ -1268,6 +1306,15 @@ function LocalNet() {
     room.state = Object.assign({}, room.state, { status: 'lobby' }); post({ type: 'state', track, state: room.state }); emit();
   };
   self.submitWords = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
+  const dailyAll = () => { try { return JSON.parse(localStorage.getItem('virra-daily')) || {}; } catch (e) { return {}; } };
+  self.watchDaily = (date, f) => { const run = () => f(Object.values(dailyAll()[date] || {})); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
+  self.hasDaily = async (date, name) => !!(dailyAll()[date] || {})[nameKey(name)];
+  self.submitDaily = async (date, name, res) => {
+    const all = dailyAll(); all[date] = all[date] || {};
+    if (!all[date][nameKey(name)]) all[date][nameKey(name)] = { name, score: res.score, words: res.words, longest: res.longest || '', at: Date.now() };
+    try { localStorage.setItem('virra-daily', JSON.stringify(all)); } catch (e) {}
+    post({ type: 'board' }); boardCbs.forEach(f => f());
+  };
   self.startRace = async (laps, parts, force) => {
     if (room.state && room.state.status === 'race' && !force) return false;
     room.state = { status: 'race', raceId: 'r' + Date.now().toString(36), laps, startAt: Date.now() + 5000, parts };
@@ -1313,6 +1360,7 @@ function whereText(p) {
     case 'words-lobby': return ['Sanajahti · kierrosaulassa', ''];
     case 'words-play': return ['Pelaa Sanajahtia', 'race'];
     case 'words-solo': return ['Pelaa Sanajahtia yksin', ''];
+    case 'words-daily': return ['Pelaa päivän ruudukkoa', 'race'];
     default: return ['Pelisalissa', ''];
   }
 }
@@ -1374,7 +1422,42 @@ function buildLobbyTracks() {
 }
 let boardTrack = () => (document.querySelector('input[name=boardTrack]:checked') || { value: TRACKS[0].id }).value;
 let rallyUnsub = null, snakeUnsub = null, rallyRows = [], snakeRows = [];
-function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); subscribeWordsBoard(); }
+function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); subscribeWordsBoard(); subscribeDailyBoard(); }
+const helsinkiDate = t => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date(t));
+const todayKey = () => helsinkiDate(netReady && Net.serverNow ? Net.serverNow() : Date.now());
+const fiDate = d => { const [y, m, dd] = d.split('-'); return +dd + '.' + +m + '.' + y; };
+let dailyUnsub = null, dailyRows = [], dailyDay = '';
+function subscribeDailyBoard() {
+  if (dailyUnsub) { dailyUnsub(); dailyUnsub = null; }
+  dailyDay = todayKey(); dailyRows = [];
+  $('#dailyDate').textContent = fiDate(dailyDay);
+  if (netReady) dailyUnsub = Net.watchDaily(dailyDay, rows => { dailyRows = rows; renderDailyBoard(); });
+  renderDailyBoard();
+}
+function dailyPlayed() { const d = DB.prefs.daily; return d && d.date === todayKey() ? d : null; }
+function renderDailyBoard() {
+  const rows = dailyRows.filter(p => p && p.name).sort((a, b) => b.score - a.score || (a.at || 0) - (b.at || 0));
+  const body = $('#dailyBody'); body.textContent = '';
+  if (!rows.length) {
+    const tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = 5; td.className = 'empty'; td.textContent = 'Kukaan ei ole vielä pelannut tämän päivän ruudukkoa. Ole ensimmäinen!';
+    tr.appendChild(td); body.appendChild(tr);
+  }
+  rows.slice(0, 10).forEach((p, i) => {
+    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
+    for (const [t, cl] of [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.words || 0), 'num'], [String(p.score || 0), 'num'], [(p.longest || '–').toUpperCase(), 'name']]) {
+      const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+  $('#dailyNote').textContent = (rows.length ? rows.length + ' pelaajaa tänään. ' : '') + 'Ruudukko vaihtuu joka yö keskiyöllä.';
+  const mine = dailyPlayed(), btn = $('#wjDailyBtn');
+  if (mine) {
+    const rank = rows.findIndex(p => nameKey(p.name) === nameKey(DB.prefs.name || '')) + 1;
+    $('#wjDailyMine').textContent = 'Pelasit tänään: ' + mine.score + ' p' + (rank ? ' · sija ' + rank + '. / ' + rows.length : '') + '. Uusi ruudukko huomenna.';
+    btn.textContent = 'Päivän ruudukko pelattu ✓'; btn.classList.add('daily-btn-done');
+  } else { $('#wjDailyMine').textContent = ''; btn.textContent = 'Päivän ruudukko ▸'; btn.classList.remove('daily-btn-done'); }
+}
 let wordsUnsub = null, wordsRows = [];
 function subscribeWordsBoard() {
   if (wordsUnsub) { wordsUnsub(); wordsUnsub = null; }
@@ -2476,9 +2559,9 @@ function wjSolve(g, n) {
   for (let i = 0; i < n * n; i++) dfs(i, '');
   return [...found].sort((a, b) => b.length - a.length || a.localeCompare(b, 'fi'));
 }
-function wjMakeGrid(n) {
+function wjMakeGrid(n, rnd = Math.random) {
   const letters = Object.keys(WJ_FREQ), tot = letters.reduce((a, l) => a + WJ_FREQ[l], 0);
-  const pick = () => { let x = Math.random() * tot; for (const l of letters) { x -= WJ_FREQ[l]; if (x <= 0) return l; } return 'a'; };
+  const pick = () => { let x = rnd() * tot; for (const l of letters) { x -= WJ_FREQ[l]; if (x <= 0) return l; } return 'a'; };
   const min = n === 4 ? 40 : 100, max = n === 4 ? 160 : 280;
   let best = null;
   for (let k = 0; k < 120; k++) {
@@ -2600,7 +2683,7 @@ function wjBegin(o) {
   $('#wjGrid').classList.add('hide');
   $('#wjLiveBox').hidden = wr.mode !== 'mp';
   initAudio(); if (AC && AC.state === 'suspended') AC.resume();
-  setWhere(wr.mode === 'mp' ? 'words-play' : 'words-solo');
+  setWhere(wr.mode === 'mp' ? 'words-play' : wr.mode === 'daily' ? 'words-daily' : 'words-solo');
   if (!wjRaf) wjRaf = requestAnimationFrame(wjTick);
 }
 let wjLastCd = 0;
@@ -2668,6 +2751,10 @@ function wjResults() {
     prevBest = st.best || 0; wr.prevBest = prevBest;
     st.rounds++; if (won) st.wins++; if (me.score > st.best) st.best = me.score; if (longest.length > (st.longest || '').length) st.longest = longest;
     if (SV) { saveDB(DB); Net.submitWords(name, { score: me.score, won, longest }); }
+    if (wr.mode === 'daily') {
+      DB.prefs.daily = { date: wr.date, score: me.score }; saveDB(DB);
+      if (SV) Net.submitDaily(wr.date, name, { score: me.score, words: wr.found.length, longest });
+    }
   } else prevBest = wr.prevBest || 0;
   // title
   const tied = multi && list.filter(p => p.score === top).length > 1 && top > 0;
@@ -2709,7 +2796,8 @@ function wjResults() {
     });
     allBox.appendChild(ul);
   });
-  $('#wjAgain').textContent = wr.mode === 'mp' ? 'Takaisin kierrosaulaan' : 'Uusi kierros';
+  $('#wjAgain').textContent = wr.mode === 'mp' ? 'Takaisin kierrosaulaan' : wr.mode === 'daily' ? 'Pelaa vapaa kierros' : 'Uusi kierros';
+  if (wr.mode === 'daily') { $('#wjResTitle').textContent = 'Päivän ruudukko ' + fiDate(wr.date); $('#wjResSum').textContent += saving() ? ' · tulos päivän tulostaulukossa' : ' · tulosta ei tallennettu'; }
   $('#wjResults').hidden = false;
   if (wr.mode === 'mp') setWhere('words-lobby');
 }
@@ -2731,6 +2819,32 @@ function wjRenderLive() {
 }
 
 // ---- solo / menu ----
+function seedRng(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+async function wjDailyStatus() {
+  const date = todayKey(), local = dailyPlayed();
+  if (local) return local;
+  if (saving() && netReady && Net.hasDaily && await Net.hasDaily(date, DB.prefs.name || '')) return { date, score: null };
+  return null;
+}
+function wjShowDailyInfo(st) {
+  const b = $('#wjDailyStart');
+  b.disabled = !!st;
+  b.textContent = st ? 'Päivän ruudukko pelattu ✓' : 'Päivän ruudukko';
+  $('#wjDailyInfo').textContent = st ? 'Olet jo pelannut tämän päivän ruudukon' + (st.score != null ? ' (' + st.score + ' p)' : '') + '. Uusi ruudukko huomenna.' : 'Päivän ruudukko ' + fiDate(todayKey()) + ': sama 5 × 5 -ruudukko kaikille, yksi yritys.';
+}
+async function wjDaily() {
+  try { await wjLoad(); } catch (e) { $('#wjLoadErr').hidden = false; return; }
+  const st = await wjDailyStatus(); wjShowDailyInfo(st);
+  if (st) { $('#wjStart').hidden = false; return; }
+  const date = todayKey(), now = Date.now();
+  DB.prefs.daily = { date, score: 0, started: true }; saveDB(DB);   // one attempt: leaving mid-round counts
+  wjBegin({ mode: 'daily', date, n: 5, grid: wjMakeGrid(5, seedRng('virra-sanajahti-' + date)), startAt: now + WJ_CD_MS, endAt: now + WJ_CD_MS + WJ_ROUND_MS });
+}
 async function wjSolo() {
   try { await wjLoad(); } catch (e) { $('#wjLoadErr').hidden = false; return; }
   const n = +(document.querySelector('input[name=wjSize]:checked') || { value: 5 }).value;
@@ -2745,11 +2859,13 @@ function wjOpenMenu() {
   const sz = document.getElementById('wjSize' + (DB.prefs.wjSize || 5)); if (sz) sz.checked = true;
   $('#wjMpBtn').disabled = !netReady;
   setWhere('words-menu');
+  wjShowDailyInfo(dailyPlayed()); wjDailyStatus().then(wjShowDailyInfo);
   wjLoad().catch(() => { $('#wjLoadErr').hidden = false; });
 }
-function openWords() {
+function openWords(daily) {
   $('#wjMute').textContent = muted ? '🔇' : '🔊';
   wjOpenMenu();
+  wjDailyStatus().then(st => { wjShowDailyInfo(st); if (daily && !st) wjDaily(); });
   if (!wjRaf) wjRaf = requestAnimationFrame(wjTick);
 }
 function closeWords() { if (wjRaf) cancelAnimationFrame(wjRaf); wjRaf = 0; wjLeaveRoom(); wr = null; clearTimeout(wjFinalT); ambStop(); }
@@ -2817,6 +2933,7 @@ $('#wjRoundBtn').addEventListener('click', async () => {
 });
 $('#wjMpBtn').addEventListener('click', wjEnterLobby);
 $('#wjSoloBtn').addEventListener('click', wjSolo);
+$('#wjDailyStart').addEventListener('click', wjDaily);
 $('#wjLeaveBtn').addEventListener('click', wjOpenMenu);
 $('#wjMenu').addEventListener('click', wjOpenMenu);
 $('#wjAgain').addEventListener('click', () => { if (wr && wr.mode === 'mp') wjEnterLobby(); else wjSolo(); });
@@ -3016,7 +3133,7 @@ document.addEventListener('pointerdown', () => {
 /* ================= Routing ================= */
 function route() {
   ensureName();
-  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato', inWords = location.hash === '#sanajahti';
+  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato', inWords = location.hash === '#sanajahti' || location.hash === '#paivan-ruudukko';
   $('#lobby').hidden = inGame || inSnake || inWords;
   $('#game').hidden = !inGame;
   $('#snake').hidden = !inSnake;
@@ -3029,7 +3146,7 @@ function route() {
     if (raf) cancelAnimationFrame(raf); raf = 0;
     state = 'menu'; leaveMp();
     if (eng) updateEngine(0, 0);
-    openWords();
+    openWords(location.hash === '#paivan-ruudukko');
   } else if (inSnake) {
     if (raf) cancelAnimationFrame(raf); raf = 0;
     state = 'menu'; leaveMp();
