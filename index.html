@@ -257,6 +257,35 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .wj-missed h4 { margin: 12px 0 4px; font-size: 12px; font-family: var(--f-data); letter-spacing: .1em; color: var(--muted); font-weight: 500; text-transform: uppercase; }
 #words .overlay { padding-top: calc(70px + env(safe-area-inset-top, 0px)); }
 
+/* ---------- statistics ---------- */
+#statsView { position: fixed; inset: 0; overflow: auto; background: radial-gradient(circle at 2px 2px, rgba(255,255,255,.06) 1.5px, transparent 0) 0 0 / 26px 26px, var(--ink); }
+.st-wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 18px; padding-block: calc(24px + env(safe-area-inset-top, 0px)) 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.st-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.st-head h1 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 44px; color: var(--hazard); text-shadow: 3px 3px 0 var(--rust); }
+.st-sub { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.st-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.st-range { font-family: var(--f-data); font-size: 13px; color: var(--muted); }
+.st-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.st-tile { background: var(--slab); border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px; }
+.st-tile span { font-family: var(--f-data); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.st-tile b { font-family: var(--f-display); font-weight: 400; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.st-tile small { color: var(--muted); font-size: 12px; }
+.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 820px) { .st-grid { grid-template-columns: minmax(0, 1fr); } }
+.st-card { background: var(--slab); border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.st-card h2 { margin: 0 0 6px; font-family: var(--f-display); font-weight: 400; font-size: 18px; }
+.st-card summary { cursor: pointer; color: var(--water); }
+.st-note { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.st-chart { width: 100%; overflow: hidden; }
+.st-chart svg { display: block; max-width: 100%; height: auto; }
+.st-legend { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--fg); }
+.st-legend i, .st-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.st-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; margin: 0; font-size: 14px; }
+.st-kv dt { color: var(--muted); } .st-kv dd { margin: 0; text-align: right; font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+.st-tip { position: fixed; z-index: 60; pointer-events: none; background: #120c38; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; display: grid; gap: 2px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.st-tip .tot { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 2px; color: var(--muted); }
+
 /* ---------- player name ---------- */
 .who { color: var(--muted); font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .mast .who { margin-top: 10px; }
@@ -601,6 +630,41 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       </div>
     </div>
   </form>
+</div>
+
+<!-- =============== STATISTICS (private link) =============== -->
+<div id="statsView" hidden>
+  <div class="st-wrap">
+    <header class="st-head">
+      <div>
+        <div class="eyebrow">Virra Arcade · vain sinulle</div>
+        <h1>Tilastot</h1>
+        <p class="st-sub">Tämä sivu ei näy pelisalissa: siihen pääsee vain tällä linkillä. Luvut ovat pelkkiä määriä ilman nimiä.</p>
+      </div>
+      <a class="btn btn-ghost" href="#">← Pelisali</a>
+    </header>
+    <div class="st-bar">
+      <div class="seg" role="radiogroup" aria-label="Jakso">
+        <input type="radio" name="stRange" id="sr7" value="7" checked><label for="sr7">7 pv</label>
+        <input type="radio" name="stRange" id="sr30" value="30"><label for="sr30">30 pv</label>
+        <input type="radio" name="stRange" id="sr0" value="0"><label for="sr0">Kaikki</label>
+      </div>
+      <span class="st-range" id="stRangeNote"></span>
+    </div>
+    <div class="st-tiles" id="stTiles"></div>
+    <section class="st-card st-wide"><h2>Pelikerrat päivittäin</h2><ul class="st-legend" id="stLegend"></ul><div class="st-chart" id="stPlays"></div></section>
+    <div class="st-grid">
+      <section class="st-card"><h2>Kävijät päivittäin</h2><p class="st-note">Eri laitteet, jotka avasivat pelisalin sinä päivänä.</p><div class="st-chart" id="stVisitors"></div></section>
+      <section class="st-card"><h2>Pelien tarkemmat luvut</h2><dl class="st-kv" id="stDetails"></dl></section>
+      <section class="st-card"><h2>Mihin aikaan pelataan</h2><p class="st-note">Pelikerrat kellonajan mukaan (Suomen aika).</p><div class="st-chart" id="stHours"></div></section>
+      <section class="st-card"><h2>Viikonpäivät</h2><p class="st-note">Pelikerrat viikonpäivän mukaan.</p><div class="st-chart" id="stWeek"></div></section>
+    </div>
+    <section class="st-card st-wide"><h2>Tulostaulukoista, koko ajalta</h2><p class="st-note">Vain pelaajat, jotka tallentavat tuloksensa.</p><dl class="st-kv" id="stAllTime"></dl></section>
+    <details class="st-card st-wide"><summary>Näytä päiväkohtaiset luvut taulukkona</summary>
+      <div class="table-wrap"><table><thead><tr><th>Päivä</th><th class="num">Kävijät</th><th class="num">Ralli</th><th class="num">Snake</th><th class="num">Sanajahti</th><th class="num">Päivän r.</th><th class="num">Huippu</th></tr></thead><tbody id="stRaw"></tbody></table></div>
+    </details>
+  </div>
+  <div class="st-tip" id="stTip" hidden></div>
 </div>
 
 <!-- =============== SANAJAHTI =============== -->
@@ -1268,6 +1332,9 @@ function FirebaseNet(cfg) {
     hb = setInterval(() => meRef && meRef.update({ t: TS() }), 3000);
   };
   self.updateMe = patch => { if (meRef) meRef.update(Object.assign({}, patch, { t: TS() })); };
+  self.bump = (date, path, by) => db.ref('stats/' + date + '/' + path).transaction(v => (v || 0) + by).catch(() => {});
+  self.peak = (date, n) => db.ref('stats/' + date + '/peak').transaction(v => Math.max(v || 0, n)).catch(() => {});
+  self.watchPath = (path, cb) => { const r = db.ref(path), h = s => cb(s.val() || {}); r.on('value', h, () => cb({})); return () => r.off('value', h); };
   self.leaveRoom = () => {
     clearInterval(hb);
     if (roomRef) { roomRef.off(); meRef.onDisconnect().cancel(); meRef.remove(); }
@@ -1365,6 +1432,24 @@ function LocalNet() {
   };
   self.updateMe = p => { if (!me) return; Object.assign(me, p, { t: Date.now() }); post({ type: 'me', track, uid: self.uid, me }); emit(); };
   self.leaveRoom = () => { if (track) post({ type: 'leave', track, uid: self.uid }); clearInterval(hb); track = cb = me = null; };
+  const statsAll = () => { try { return JSON.parse(localStorage.getItem('virra-stats')) || {}; } catch (e) { return {}; } };
+  const statsSave = (fn) => { const a = statsAll(); fn(a); try { localStorage.setItem('virra-stats', JSON.stringify(a)); } catch (e) {} boardCbs.forEach(f => f()); };
+  self.bump = (date, path, by) => statsSave(a => { let o = a[date] = a[date] || {}; const ks = path.split('/'); ks.slice(0, -1).forEach(k => o = o[k] = o[k] || {}); const k = ks[ks.length - 1]; o[k] = (o[k] || 0) + by; });
+  self.peak = (date, n) => statsSave(a => { a[date] = a[date] || {}; a[date].peak = Math.max(a[date].peak || 0, n); });
+  self.watchPath = (path, f) => {
+    const run = () => {
+      if (path === 'stats') return f(statsAll());
+      if (path === 'words/daily') return f(dailyAll());
+      const d = loadDB(), out = {};
+      for (const [k, p] of Object.entries(d.players || {})) {
+        if (path === 'rally/board') for (const [t, r] of Object.entries(p.tracks || {})) (out[t] = out[t] || {})[k] = Object.assign({ name: p.name }, r);
+        if (path === 'snake/board' && p.games && p.games.snake) out[k] = Object.assign({ name: p.name }, p.games.snake);
+        if (path === 'words/board' && p.games && p.games.words) out[k] = Object.assign({ name: p.name }, p.games.words);
+      }
+      f(out);
+    };
+    boardCbs.add(run); run(); return () => boardCbs.delete(run);
+  };
   // presence between tabs of this browser
   const pres = {}; let presMe = null, presCbs = new Set();
   const presEmit = () => presCbs.forEach(f => f(Object.assign({}, pres, presMe ? { [self.uid]: presMe } : {})));
@@ -1978,6 +2063,7 @@ function openSetup() {
 
 function startRace() {
   if (mp) return;
+  track('plays/rally'); track('tracks/' + settings.track);
   leaveMp();
   rallyMusicSync();
   setWhere('rally-solo', { track: settings.track });
@@ -2145,6 +2231,7 @@ function maybeEndRace() {
 }
 
 function startMpRace(st) {
+  track('plays/rally'); track('tracks/' + settings.track);
   mp = { raceId: st.raceId, startAt: st.startAt, parts: st.parts, laps: st.laps };
   setWhere('rally-race', { track: settings.track });
   settings.laps = st.laps;
@@ -2212,7 +2299,7 @@ $('#mpStartBtn').addEventListener('click', async () => {
   const uids = Object.entries(room.players).filter(([uid, p]) => uid === Net.uid || p.mode !== 'race').map(([uid]) => uid).sort();
   const parts = {}; uids.forEach((uid, i) => parts[uid] = i);
   $('#mpStartBtn').disabled = true;
-  try { await Net.startRace(laps, parts, raceStale(st) && !!st); } catch (e) { console.warn(e); }
+  try { if (await Net.startRace(laps, parts, raceStale(st) && !!st)) { track('mp/rallyRaces'); track('mp/rallyRacers', uids.length); } } catch (e) { console.warn(e); }
   renderLobby();
 });
 $('#mpLeaveBtn').addEventListener('click', openSetup);
@@ -2488,6 +2575,7 @@ function snHud() {
 function snStats() { const p = DB.players[keyOf(DB.prefs.name || '')]; return (p && p.games && p.games.snake) || { best: 0, games: 0 }; }
 
 function snGameOver(won) {
+  track('snake/games'); track('snake/scoreSum', sn ? sn.score : 0);
   snState = 'over';
   musStop();
   beep(won ? 880 : 130, won ? 0.3 : 0.45, 0.14, won ? 'square' : 'sawtooth');
@@ -2573,6 +2661,7 @@ function musSet(on) {
 }
 
 function snStart() {
+  track('plays/snake');
   initAudio(); if (AC && AC.state === 'suspended') AC.resume();
   sn = snNew(); snState = 'play';
   $('#snStart').hidden = true; $('#snOver').hidden = true;
@@ -2848,6 +2937,7 @@ const wjUp = e => { if (e.pointerId !== wjPid) return; wjPid = null; if (wjSel.l
 $('#wjGridBox').addEventListener('contextmenu', e => e.preventDefault());
 
 function wjBegin(o) {
+  track(o.mode === 'daily' ? 'plays/daily' : 'plays/words');
   ambStart();
   wr = wjMakeRound(o);
   ['#wjStart', '#wjLobby', '#wjResults'].forEach(s => $(s).hidden = true);
@@ -3101,7 +3191,7 @@ $('#wjRoundBtn').addEventListener('click', async () => {
   const parts = {}; Object.entries(wRoom.players).filter(([uid, p]) => uid === Net.uid || p.mode !== 'play').slice(0, 20).forEach(([uid]) => parts[uid] = 1);
   const now = Net.serverNow();
   $('#wjRoundBtn').disabled = true;
-  try { await Net.startRound({ status: 'play', roundId: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6), size: n, grid: wjMakeGrid(n), startAt: now + WJ_CD_MS, endAt: now + WJ_CD_MS + WJ_ROUND_MS, parts }); } catch (e) { console.warn(e); }
+  try { if (await Net.startRound({ status: 'play', roundId: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6), size: n, grid: wjMakeGrid(n), startAt: now + WJ_CD_MS, endAt: now + WJ_CD_MS + WJ_ROUND_MS, parts })) { track('mp/wordsRounds'); track('mp/wordsPlayers', Object.keys(parts).length); } } catch (e) { console.warn(e); }
   wjRenderLobby();
 });
 $('#wjMpBtn').addEventListener('click', wjEnterLobby);
@@ -3143,6 +3233,163 @@ $('#wjMusic').addEventListener('click', () => ambSet(!AMB.on));
 $('#wjMusic').setAttribute('aria-pressed', String(AMB.on));
 
 window.__sana = () => ({ amb: AMB,  wr, wRoom, sel: wjSel, solve: wjSolve, load: wjLoad, make: wjMakeGrid, get WJ() { return WJ; } });
+
+/* ================= Usage statistics (counts only, no names) ================= */
+const STATS_HASH = '#tilastot-k7q4vz';
+const hkHour = () => +new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', hour: '2-digit', hour12: false }).format(new Date()) % 24;
+function track(path, by = 1) {
+  if (!netReady || !Net.bump) return;
+  const d = todayKey();
+  try { Net.bump(d, path, by); if (path.startsWith('plays/')) Net.bump(d, 'hours/h' + hkHour(), by); } catch (e) {}
+}
+function trackVisit() {
+  const d = todayKey();
+  if (DB.prefs.lastVisit === d) return;
+  DB.prefs.lastVisit = d; saveDB(DB); track('visitors');
+}
+let peakSeen = 0;
+function trackPeak(n) { if (!netReady || !Net.peak || n <= peakSeen) return; peakSeen = n; try { Net.peak(todayKey(), n); } catch (e) {} }
+
+const ST_SERIES = [
+  { key: 'rally', label: 'Viemäri Rally', color: '#2aa9d8' },
+  { key: 'snake', label: 'Snake', color: '#4fae3c' },
+  { key: 'words', label: 'Sanajahti', color: '#e0518b' },
+  { key: 'daily', label: 'Päivän ruudukko', color: '#c48f00' }
+];
+const WEEKDAYS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
+let stData = { stats: {}, rally: {}, snake: {}, words: {}, daily: {} }, stUnsubs = [], stRange = 7;
+function openStats() {
+  stUnsubs.forEach(u => u && u()); stUnsubs = [];
+  const set = k => v => { stData[k] = v || {}; renderStats(); };
+  if (netReady && Net.watchPath) {
+    stUnsubs.push(Net.watchPath('stats', set('stats')), Net.watchPath('rally/board', set('rally')), Net.watchPath('snake/board', set('snake')),
+      Net.watchPath('words/board', set('words')), Net.watchPath('words/daily', set('daily')));
+  }
+  renderStats();
+}
+function closeStats() { stUnsubs.forEach(u => u && u()); stUnsubs = []; }
+function stDays() {
+  const today = todayKey(), all = Object.keys(stData.stats).sort();
+  let first = stRange ? (() => { const t = new Date(today + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - stRange + 1); return t.toISOString().slice(0, 10); })() : (all[0] || today);
+  const out = []; const t = new Date(first + 'T12:00:00Z');
+  while (true) { const d = t.toISOString().slice(0, 10); out.push(d); if (d >= today) break; t.setUTCDate(t.getUTCDate() + 1); if (out.length > 400) break; }
+  return out;
+}
+const sv = (d, path) => path.split('/').reduce((o, k) => (o && o[k] != null ? o[k] : 0), stData.stats[d] || {});
+const fmtN = n => Math.round(n).toLocaleString('fi-FI');
+const shortDate = d => { const [, m, dd] = d.split('-'); return +dd + '.' + +m + '.'; };
+
+function renderStats() {
+  if ($('#statsView').hidden) return;
+  const days = stDays(), sum = path => days.reduce((a, d) => a + sv(d, path), 0);
+  const plays = ST_SERIES.map(s => sum('plays/' + s.key)), totalPlays = plays.reduce((a, b) => a + b, 0);
+  const mpRally = sum('mp/rallyRaces'), mpWords = sum('mp/wordsRounds');
+  const peak = Math.max(0, ...days.map(d => sv(d, 'peak')));
+  const online = Object.values(presAll || {}).filter(p => p && (Net.serverNow ? Net.serverNow() : Date.now()) - (p.t || 0) < PRESENCE_FRESH).length;
+  const tiles = [
+    ['Kävijät', fmtN(sum('visitors')), 'eri laitteita päivittäin yhteensä'],
+    ['Pelikerrat', fmtN(totalPlays), 'kaikki pelit'],
+    ['Moninpelit', fmtN(mpRally + mpWords), 'rallikisat ja sanajahtikierrokset'],
+    ['Huippu', fmtN(peak), 'yhtä aikaa paikalla'],
+    ['Nyt paikalla', fmtN(online), 'juuri nyt']
+  ];
+  const tl = $('#stTiles'); tl.textContent = '';
+  tiles.forEach(([l, v, h]) => { const d = document.createElement('div'); d.className = 'st-tile'; const a = document.createElement('span'); a.textContent = l; const b = document.createElement('b'); b.textContent = v; const c = document.createElement('small'); c.textContent = h; d.append(a, b, c); tl.appendChild(d); });
+  $('#stRangeNote').textContent = days.length ? shortDate(days[0]) + '–' + shortDate(days[days.length - 1]) + ' (' + days.length + ' pv)' : '';
+  // charts
+  const labels = days.map(shortDate);
+  barChart($('#stPlays'), labels, ST_SERIES, days.map(d => ST_SERIES.map(s => sv(d, 'plays/' + s.key))));
+  barChart($('#stVisitors'), labels, [{ key: 'v', label: 'Kävijät', color: '#2aa9d8' }], days.map(d => [sv(d, 'visitors')]));
+  const hours = [...Array(24)].map((_, h) => [sum('hours/h' + h)]);
+  barChart($('#stHours'), [...Array(24)].map((_, h) => String(h)), [{ key: 'h', label: 'Pelikerrat', color: '#e0518b' }], hours);
+  const wd = [0, 0, 0, 0, 0, 0, 0];
+  days.forEach(d => { const k = (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7; wd[k] += ST_SERIES.reduce((a, s) => a + sv(d, 'plays/' + s.key), 0); });
+  barChart($('#stWeek'), WEEKDAYS, [{ key: 'w', label: 'Pelikerrat', color: '#c48f00' }], wd.map(v => [v]));
+  // legend
+  const lg = $('#stLegend'); lg.textContent = '';
+  ST_SERIES.forEach((s, i) => { const li = document.createElement('li'); const sw = document.createElement('i'); sw.style.background = s.color; li.append(sw, s.label + ' ' + fmtN(plays[i])); lg.appendChild(li); });
+  // details table
+  const rows = [
+    ['Viemäri Rally: Hervanta', fmtN(sum('tracks/hervanta')) + ' ajoa'],
+    ['Viemäri Rally: Suorama', fmtN(sum('tracks/suorama')) + ' ajoa'],
+    ['Rallin moninpelikisat', fmtN(mpRally) + (mpRally ? ' · keskimäärin ' + (sum('mp/rallyRacers') / mpRally).toFixed(1) + ' kuljettajaa' : '')],
+    ['Snake: pelit', fmtN(sum('snake/games')) + (sum('snake/games') ? ' · keskitulos ' + (sum('snake/scoreSum') / sum('snake/games')).toFixed(1) + ' p' : '')],
+    ['Sanajahdin moninpelikierrokset', fmtN(mpWords) + (mpWords ? ' · keskimäärin ' + (sum('mp/wordsPlayers') / mpWords).toFixed(1) + ' pelaajaa' : '')],
+    ['Päivän ruudukko: pelikerrat', fmtN(sum('plays/daily'))]
+  ];
+  fillKV('#stDetails', rows);
+  // all-time from leaderboards (only players who save results)
+  const names = new Set(), add = o => Object.values(o || {}).forEach(r => r && r.name && names.add(nameKey(r.name)));
+  Object.values(stData.rally).forEach(add); add(stData.snake); add(stData.words); Object.values(stData.daily).forEach(add);
+  const rallyRaces = Object.values(stData.rally).reduce((a, t) => a + Object.values(t || {}).reduce((b, r) => b + (r.races || 0), 0), 0);
+  const snakeGames = Object.values(stData.snake).reduce((a, r) => a + (r.games || 0), 0);
+  const wordRounds = Object.values(stData.words).reduce((a, r) => a + (r.rounds || 0), 0);
+  const dailyDays = Object.keys(stData.daily).length, dailyPlays = Object.values(stData.daily).reduce((a, d) => a + Object.keys(d || {}).length, 0);
+  fillKV('#stAllTime', [
+    ['Tuloksia tallentavia pelaajia', fmtN(names.size)],
+    ['Rallikisoja tulostaulukoissa', fmtN(rallyRaces)],
+    ['Snake-pelejä tulostaulukoissa', fmtN(snakeGames)],
+    ['Sanajahdin kierroksia tulostaulukoissa', fmtN(wordRounds)],
+    ['Päivän ruudukoita pelattu', fmtN(dailyPlays) + ' kertaa · ' + dailyDays + ' päivänä' + (dailyDays ? ' · keskimäärin ' + (dailyPlays / dailyDays).toFixed(1) + ' pelaajaa/pv' : '')]
+  ]);
+  // raw daily table
+  const tb = $('#stRaw'); tb.textContent = '';
+  days.slice().reverse().forEach(d => {
+    const tr = document.createElement('tr');
+    [shortDate(d), sv(d, 'visitors'), ...ST_SERIES.map(s => sv(d, 'plays/' + s.key)), sv(d, 'peak')].forEach((v, i) => { const td = document.createElement('td'); td.textContent = i ? fmtN(v) : v; if (i) td.className = 'num'; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+function fillKV(id, rows) {
+  const el = $(id); el.textContent = '';
+  rows.forEach(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; el.append(dt, dd); });
+}
+function niceMax(m) { if (m <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+function barChart(el, labels, series, values) {
+  const W = Math.max(280, el.clientWidth || 600), H = 200, L = 34, R = 6, T = 10, B = 24, pw = W - L - R, ph = H - T - B, n = labels.length;
+  const max = niceMax(Math.max(1, ...values.map(v => v.reduce((a, b) => a + b, 0))));
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('role', 'img');
+  const mk = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  [0, 0.5, 1].forEach(f => {
+    const y = T + ph - ph * f;
+    svg.appendChild(mk('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: 'rgba(255,255,255,0.10)', 'stroke-width': 1 }));
+    const tx = mk('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', fill: '#c3bbef', 'font-size': 11, 'font-family': 'JetBrains Mono, monospace' }); tx.textContent = fmtN(max * f); svg.appendChild(tx);
+  });
+  const slot = pw / n, bw = Math.max(3, Math.min(26, slot * 0.68)), step = Math.ceil(n / Math.floor(pw / 46));
+  values.forEach((vals, i) => {
+    const cx = L + slot * i + slot / 2; let y = T + ph;
+    const segs = vals.map((v, s) => ({ v, s })).filter(o => o.v > 0);
+    segs.forEach((o, k) => {
+      const h = ph * o.v / max, top = k === segs.length - 1, gap = k > 0 ? 2 : 0;
+      const hh = Math.max(1, h - gap), yy = y - h;
+      if (top && hh > 4) {
+        const r = 4, x0 = cx - bw / 2, x1 = cx + bw / 2, yb = yy + hh;
+        svg.appendChild(mk('path', { d: `M${x0},${yb} V${yy + r} Q${x0},${yy} ${x0 + r},${yy} H${x1 - r} Q${x1},${yy} ${x1},${yy + r} V${yb} Z`, fill: series[o.s].color }));
+      } else svg.appendChild(mk('rect', { x: cx - bw / 2, y: yy, width: bw, height: hh, fill: series[o.s].color }));
+      y -= h;
+    });
+    if (i % step === 0 || i === n - 1 && (n - 1) % step > step / 2) {
+      const tx = mk('text', { x: cx, y: H - 6, 'text-anchor': 'middle', fill: '#c3bbef', 'font-size': 11, 'font-family': 'JetBrains Mono, monospace' }); tx.textContent = labels[i]; svg.appendChild(tx);
+    }
+    const hit = mk('rect', { x: L + slot * i, y: T, width: slot, height: ph, fill: 'transparent' });
+    hit.addEventListener('pointerenter', e => stTip(e, labels[i], series, vals));
+    hit.addEventListener('pointermove', e => stTipMove(e));
+    hit.addEventListener('pointerleave', () => { $('#stTip').hidden = true; });
+    svg.appendChild(hit);
+  });
+  el.textContent = ''; el.appendChild(svg);
+}
+function stTip(e, label, series, vals) {
+  const t = $('#stTip'); t.textContent = '';
+  const h = document.createElement('b'); h.textContent = label; t.appendChild(h);
+  series.forEach((s, i) => { const r = document.createElement('div'); const sw = document.createElement('i'); sw.style.background = s.color; r.append(sw, s.label + ': ' + fmtN(vals[i])); t.appendChild(r); });
+  if (series.length > 1) { const r = document.createElement('div'); r.className = 'tot'; r.textContent = 'Yhteensä: ' + fmtN(vals.reduce((a, b) => a + b, 0)); t.appendChild(r); }
+  t.hidden = false; stTipMove(e);
+}
+function stTipMove(e) { const t = $('#stTip'); const x = Math.min(window.innerWidth - t.offsetWidth - 12, e.clientX + 14); t.style.left = x + 'px'; t.style.top = (e.clientY + 14) + 'px'; }
+document.addEventListener('change', e => { if (e.target.name === 'stRange') { stRange = +e.target.value; renderStats(); } });
+window.addEventListener('resize', () => { if (!$('#statsView').hidden) renderStats(); });
 
 /* ================= Player name & settings ================= */
 const saving = () => DB.prefs.save !== false;
@@ -3306,6 +3553,15 @@ document.addEventListener('pointerdown', () => {
 /* ================= Routing ================= */
 function route() {
   ensureName();
+  const inStats = location.hash === STATS_HASH;
+  $('#statsView').hidden = !inStats;
+  if (inStats) {
+    ['#lobby', '#game', '#snake', '#words'].forEach(x => $(x).hidden = true);
+    closeSnake(); closeWords(); leaveMp(); if (raf) cancelAnimationFrame(raf); raf = 0; state = 'menu';
+    LOBBY_SONG.stop(); RALLY_SONG.stop();
+    document.body.style.overflow = 'hidden'; openStats(); return;
+  }
+  closeStats();
   const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato', inWords = location.hash === '#sanajahti' || location.hash === '#paivan-ruudukko';
   $('#lobby').hidden = inGame || inSnake || inWords;
   $('#game').hidden = !inGame;
@@ -3353,7 +3609,11 @@ Net.init().catch(err => {
   netReady = true;
   subscribeDailyBoard();
   if (presUnsub) presUnsub();
-  presUnsub = Net.watchPresence(all => { presAll = all; if (!$('#lobby').hidden) renderPresence(); });
+  presUnsub = Net.watchPresence(all => { presAll = all; if (!$('#lobby').hidden) renderPresence();
+    const now = Net.serverNow ? Net.serverNow() : Date.now(); trackPeak(Object.values(all || {}).filter(p => p && now - (p.t || 0) < PRESENCE_FRESH).length);
+    if (!$('#statsView').hidden) renderStats(); });
+  trackVisit();
+  if (!$('#statsView').hidden) openStats();
   pushPresence();
   if (!$('#lobby').hidden) subscribeBoard();
   else if (!$('#ovSetup').hidden) { $('#mpBtn').disabled = false; $('#mpBtn').textContent = 'Kisa-aulaan'; }
