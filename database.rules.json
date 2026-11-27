@@ -7,7 +7,7 @@
         ".read": true,
         "$track": {
           "$player": {
-            ".write": "auth != null",
+            ".write": "auth != null && newData.exists()",
             ".validate": "newData.hasChildren(['name', 'races', 'wins'])",
             "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
             "races": { ".validate": "newData.isNumber() && newData.val() >= 0" },
@@ -21,8 +21,8 @@
       "rooms": {
         "$track": {
           ".read": "auth != null",
-          "state": { ".write": "auth != null" },
-          "winner": { ".write": "auth != null" },
+          "state": { ".write": "auth != null && newData.exists()" },
+          "winner": { ".write": "auth != null && newData.exists()" },
           "players": {
             "$uid": { ".write": "auth != null && auth.uid === $uid" }
           }
