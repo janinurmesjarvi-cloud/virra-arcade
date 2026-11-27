@@ -380,7 +380,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         <div class="panel-body">
           <div class="eyebrow">Peli 02</div>
           <h2>Snake</h2>
-          <p style="margin:0;color:var(--muted)">Vanhan kännykän matopeli viemärissä. Syö, kasva ja nappaa torakat bonuspisteiksi, mutta älä törmää seinään tai omaan häntääsi.</p>
+          <p style="margin:0;color:var(--muted)">Vanhan kännykän klassinen matopeli. Syö, kasva ja nappaa torakat bonuspisteiksi, mutta älä törmää seinään tai omaan häntääsi.</p>
           <div class="meta">
             <span class="chip">Yksinpeli</span>
             <span class="chip">Tasot 1–9</span>
@@ -2247,7 +2247,7 @@ function snGameOver(won) {
   if (SV) { saveDB(DB); Net.submitScore('snake', name, score); }
   setTimeout(() => {
     if (snState !== 'over') return;
-    $('#snOverTitle').textContent = won ? 'Viemäri täynnä!' : 'Peli päättyi';
+    $('#snOverTitle').textContent = won ? 'Ruutu täynnä!' : 'Peli päättyi';
     $('#snOverScore').textContent = score + ' p';
     $('#snRec').hidden = !(score > prev && score > 0);
     $('#snOverInfo').textContent = 'Taso ' + sn.level + ' · mato ' + sn.body.length + ' palaa · ennätyksesi ' + Math.max(prev, score) + ' p' + (saving() ? '' : ' · tulosta ei tallennettu');
