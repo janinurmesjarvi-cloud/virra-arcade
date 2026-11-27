@@ -1,0 +1,1506 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Virra Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+/* Layout: arcade lobby = signage header, game card + leaderboard side by side (stack on phone); game = full-screen canvas with hazard-striped overlay panels */
+:root {
+  --ink: #0c1311;        /* sewer dark */
+  --slab: #151e1b;       /* concrete panel */
+  --slab-2: #1d2925;     /* raised concrete */
+  --line: #33413c;       /* mortar / borders */
+  --fg: #e4e9e2;         /* chalk text */
+  --muted: #93a39b;      /* faded paint */
+  --hazard: #f2b632;     /* hazard amber (accent) */
+  --rust: #d4622f;       /* rust */
+  --water: #5aa79a;      /* murky water */
+  --bad: #ef6b5b;
+  --f-display: "Bungee", "Impact", "Arial Black", sans-serif;
+  --f-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --f-data: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { background: var(--ink); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--hazard); outline-offset: 2px; }
+.hazard-band { height: 8px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, var(--ink) 14px 28px); }
+
+/* ---------- Lobby ---------- */
+#lobby { min-height: 100%; background:
+  radial-gradient(ellipse 80% 50% at 50% 0%, rgba(90,167,154,.12), transparent 70%), var(--ink); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 32px; }
+.mast { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--f-data); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--water); }
+.mast h1 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(40px, 9vw, 88px); line-height: .95; color: var(--hazard); text-wrap: balance; letter-spacing: .01em;
+  text-shadow: 0 0 24px rgba(242,182,50,.25); }
+.mast p { margin: 6px 0 0; color: var(--muted); max-width: 56ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--slab); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; min-width: 0; }
+.panel-body { padding: 20px; display: grid; gap: 14px; }
+.panel h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 28px; line-height: 1.1; text-wrap: balance; }
+.previews { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+.previews figure { margin: 0; background: var(--ink); position: relative; min-width: 0; }
+.previews canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; max-width: 100%; }
+.previews figcaption { position: absolute; left: 10px; right: 10px; bottom: 8px; font-family: var(--f-data); font-size: 11px; letter-spacing: .06em; color: var(--fg); text-shadow: 0 1px 3px #000; }
+.tabs label { padding: 6px 12px; font-size: 13px; }
+.seg.tracks { display: grid; gap: 8px; }
+.seg.tracks label { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; font-family: var(--f-body); font-weight: 600; padding: 8px 12px 8px 8px; }
+.tracks label small { display: block; font-weight: 400; font-size: 13px; opacity: .8; }
+.tracks canvas { width: 56px; height: 56px; border-radius: 3px; background: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--f-data); font-size: 12px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: 0; border-radius: 4px;
+  padding: 12px 20px; font-weight: 700; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+.btn-go { background: var(--hazard); color: var(--ink); }
+.btn-go:hover { background: #ffc94f; }
+.btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn-ghost:hover { border-color: var(--muted); }
+.board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.board-head small { color: var(--muted); font-family: var(--f-data); font-size: 12px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-family: var(--f-data); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 10px; border-bottom: 1px solid rgba(51,65,60,.55); white-space: nowrap; }
+td.num, th.num { text-align: right; font-family: var(--f-data); }
+td.rank { font-family: var(--f-display); width: 2.5em; color: var(--muted); }
+tr.first td.rank { color: var(--hazard); }
+tr.first td.name { color: var(--hazard); font-weight: 700; }
+td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weight: 600; }
+.empty { padding: 22px 10px; color: var(--muted); text-align: center; white-space: normal; }
+.note { font-size: 14px; color: var(--muted); border-left: 3px solid var(--water); padding-left: 10px; }
+.soon { border: 2px dashed var(--line); border-radius: 6px; padding: 18px 20px; color: var(--muted); display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.soon strong { font-family: var(--f-display); font-weight: 400; color: var(--fg); font-size: 18px; }
+
+/* ---------- Game ---------- */
+#game { position: fixed; inset: 0; background: #070b0a; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px));
+  display: grid; gap: 2px; font-family: var(--f-data); pointer-events: none; text-shadow: 0 1px 3px #000; }
+.hud .lap { font-family: var(--f-display); font-size: 26px; color: var(--hazard); line-height: 1.1; }
+.hud .row { font-size: 15px; display: flex; gap: 10px; font-variant-numeric: tabular-nums; }
+.hud .row span:first-child { color: var(--muted); width: 4.6em; }
+.speedo { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+  font-family: var(--f-data); font-size: 14px; color: var(--muted); pointer-events: none; text-shadow: 0 1px 3px #000; }
+.speedo b { font-size: 24px; color: var(--fg); font-variant-numeric: tabular-nums; }
+.topbtns { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(186px + env(safe-area-inset-right, 0px)); display: flex; gap: 8px; }
+.iconbtn { width: 40px; height: 40px; border-radius: 4px; border: 1px solid var(--line); background: rgba(12,19,17,.75); cursor: pointer; display: grid; place-items: center; font-size: 16px; }
+.center-msg { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); pointer-events: none; text-align: center;
+  font-family: var(--f-display); color: var(--hazard); text-shadow: 0 4px 0 #000, 0 0 30px rgba(242,182,50,.4); }
+#countdown { font-size: clamp(80px, 18vw, 180px); }
+#toast { top: 22%; font-size: clamp(18px, 3.4vw, 28px); color: var(--fg); white-space: nowrap; }
+#toast em { font-style: normal; color: var(--hazard); }
+#wrongway { top: 30%; font-size: clamp(22px, 5vw, 40px); color: var(--bad); }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,11,10,.72); overflow-y: auto;
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.card { width: min(460px, 100%); background: var(--slab); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.card-body { padding: 22px; display: grid; gap: 16px; }
+.card h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 34px; line-height: 1; color: var(--hazard); }
+.card .sub { margin: -8px 0 0; color: var(--muted); font-family: var(--f-data); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.field { display: grid; gap: 6px; }
+.field > label, .field > .lbl { font-size: 12px; font-family: var(--f-data); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.field input[type=text] { background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; font-size: 17px; }
+.field input[type=text]:focus { border-color: var(--hazard); outline: none; }
+.err { color: var(--bad); font-size: 14px; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { cursor: pointer; padding: 8px 16px; border: 1px solid var(--line); border-radius: 4px; font-family: var(--f-data); font-weight: 700; }
+.seg input:checked + label { background: var(--hazard); color: var(--ink); border-color: var(--hazard); }
+.seg input:focus-visible + label { outline: 3px solid var(--hazard); outline-offset: 2px; }
+.swatch label { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+.swatch input:checked + label { border-color: var(--fg); background: var(--c); }
+.keys { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+.keys kbd { font-family: var(--f-data); font-size: 12px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 1px 6px; color: var(--fg); background: var(--ink); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.actions .btn { flex: 1 1 auto; }
+.results { display: grid; gap: 4px; font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+.results .r { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(51,65,60,.55); }
+.results .r.big { font-size: 20px; }
+.results .r.best span:last-child { color: var(--hazard); }
+.badge { justify-self: start; background: var(--hazard); color: var(--ink); font-weight: 700; padding: 4px 10px; border-radius: 3px; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; }
+.pb { font-family: var(--f-data); font-size: 14px; color: var(--muted); }
+.pb b { color: var(--fg); }
+/* touch controls */
+.touch { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; }
+.touch.l { left: calc(16px + env(safe-area-inset-left, 0px)); }
+.touch.r { right: calc(16px + env(safe-area-inset-right, 0px)); flex-direction: column-reverse; }
+.tbtn { width: 84px; height: 84px; border-radius: 50%; border: 2px solid rgba(228,233,226,.25); background: rgba(12,19,17,.55); color: var(--fg);
+  font-size: 28px; display: grid; place-items: center; touch-action: none; }
+.steerzone { position: absolute; left: 0; top: 25%; bottom: 0; width: 50%; touch-action: none; }
+.steer-hint { position: absolute; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-width: 11em;
+  font-family: var(--f-data); font-size: 12px; line-height: 1.4; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 8px 10px; background: rgba(12,19,17,.55); pointer-events: none; }
+.steerzone.used .steer-hint { display: none; }
+.steer-base { position: absolute; width: 160px; height: 60px; margin: -30px 0 0 -80px; border-radius: 30px; border: 2px solid rgba(228,233,226,.25); background: rgba(12,19,17,.5); pointer-events: none; }
+.steer-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(242,182,50,.55); border: 2px solid var(--hazard); }
+.tbtn.on { background: rgba(242,182,50,.45); border-color: var(--hazard); }
+@media (prefers-reduced-motion: reduce) { .mast h1 { text-shadow: none; } }
+/* multiplayer */
+.hud .pos { font-family: var(--f-display); font-size: 20px; color: var(--fg); }
+.standings { list-style: none; margin: 8px 0 0; padding: 6px 8px; display: grid; gap: 2px; background: rgba(12,19,17,.6); border-radius: 4px; font-size: 13px; min-width: 12em; }
+.standings li { display: grid; grid-template-columns: 1.6em 10px 1fr auto; gap: 6px; align-items: center; }
+.standings li.me { color: var(--hazard); font-weight: 700; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--c, var(--muted)); }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plist li { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; background: var(--ink); border: 1px solid var(--line); border-radius: 4px; min-width: 0; }
+.plist li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.plist li .tg { font-family: var(--f-data); font-size: 12px; color: var(--muted); }
+.plist li.me .tg { color: var(--hazard); }
+.status { font-size: 14px; color: var(--muted); }
+.status b { color: var(--fg); }
+.netchip { justify-self: start; font-family: var(--f-data); font-size: 11px; letter-spacing: .06em; padding: 3px 8px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); }
+.netchip.on { border-color: var(--water); color: var(--water); }
+.mpres { display: grid; gap: 4px; font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+.mpres .r { display: grid; grid-template-columns: 2em 12px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(51,65,60,.55); }
+.mpres .r.me { color: var(--hazard); }
+.mpres .r .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- =============== LOBBY =============== -->
+<div id="lobby">
+  <div class="hazard-band"></div>
+  <div class="wrap">
+    <header class="mast">
+      <div class="eyebrow">Pelisali · Taukotila</div>
+      <h1>Virra Arcade</h1>
+      <p>Lyhyitä pelejä kahvitauolle. Jokaisella pelillä on oma tulostaulukkonsa, ja ykkössija ratkeaa kaikkien aikojen parhaalla tuloksella.</p>
+    </header>
+
+    <div class="grid">
+      <article class="panel game-card">
+        <div class="previews" id="previews"></div>
+        <div class="panel-body">
+          <div class="eyebrow">Peli 01</div>
+          <h2>Viemäri Rally</h2>
+          <p style="margin:0;color:var(--muted)">Ylhäältä kuvattu ajopeli kaupungin runkoviemärissä. Väistä lietelätäköt, osu tehoviiruihin ja aja nopein kierros.</p>
+          <div class="meta">
+            <span class="chip">2 rataa</span>
+            <span class="chip">1, 3 tai 5 kierrosta</span>
+            <span class="chip">← ↑ → ↓</span>
+          </div>
+          <div><a class="btn btn-go" href="#viemari-rally" id="playBtn">Aja ▸</a></div>
+        </div>
+      </article>
+
+      <section class="panel" aria-labelledby="boardTitle">
+        <div class="panel-body">
+          <div class="board-head">
+            <h2 id="boardTitle">Tulostaulukko</h2>
+            <small>Viemäri Rally</small>
+          </div>
+          <div class="seg tabs" id="boardTabs" role="radiogroup" aria-label="Rata"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Kuljettaja</th><th class="num">Voitot</th><th class="num">Paras kierros</th></tr></thead>
+              <tbody id="boardBody"></tbody>
+            </table>
+          </div>
+          <div class="note" id="boardNote">Yhdistetään tulostaulukkoon…</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="soon"><div><strong>Peli 02</strong><div>Seuraava peli tulossa.</div></div><span class="chip">Tulossa</span></div>
+  </div>
+</div>
+
+<!-- =============== GAME =============== -->
+<div id="game" hidden>
+  <canvas id="cv"></canvas>
+  <div class="steerzone" id="touchL" hidden>
+    <div class="steer-hint">Ohjaus: liu'uta peukaloa ← →</div>
+    <div class="steer-base" id="steerBase" hidden><div class="steer-knob" id="steerKnob"></div></div>
+  </div>
+  <div class="hud" id="hud" hidden>
+    <div class="lap" id="hudLap">KIERROS 1/3</div>
+    <div class="row"><span>Aika</span><span id="hudTime">0:00.000</span></div>
+    <div class="row"><span>Kierros</span><span id="hudLapTime">0:00.000</span></div>
+    <div class="row"><span>Paras</span><span id="hudBest">–</span></div>
+    <div class="pos" id="hudPos" hidden></div>
+    <ol class="standings" id="standings" hidden></ol>
+  </div>
+  <div class="speedo" id="speedo" hidden><b id="spd">0</b> km/h</div>
+  <div class="topbtns">
+    <button class="iconbtn" id="muteBtn" title="Ääni päälle/pois (M)" aria-label="Ääni päälle tai pois">🔊</button>
+    <button class="iconbtn" id="pauseBtn" title="Tauko (P)" aria-label="Tauko">❚❚</button>
+  </div>
+  <div class="center-msg" id="countdown" hidden></div>
+  <div class="center-msg" id="toast" hidden></div>
+  <div class="center-msg" id="wrongway" hidden>VÄÄRÄ SUUNTA</div>
+
+  <div class="touch r" id="touchR" hidden>
+    <button class="tbtn" data-k="down" aria-label="Jarru">▼</button>
+    <button class="tbtn" data-k="up" aria-label="Kaasu">▲</button>
+  </div>
+
+  <!-- setup -->
+  <div class="overlay" id="ovSetup">
+    <form class="card" id="setupForm" autocomplete="off">
+      <div class="hazard-band"></div>
+      <div class="card-body">
+        <h2>Viemäri Rally</h2>
+        <p class="sub">Valitse rata, väri ja kierrokset</p>
+        <div class="field">
+          <span class="lbl">Rata</span>
+          <div class="seg tracks" id="trackPick"></div>
+        </div>
+        <div class="field">
+          <label for="nameIn">Kuljettajan nimi</label>
+          <input type="text" id="nameIn" maxlength="16" placeholder="esim. Pena" required>
+          <div class="err" id="nameErr" hidden>Kirjoita nimi, jolla tulokset tallennetaan.</div>
+        </div>
+        <div class="field">
+          <span class="lbl">Auton väri</span>
+          <div class="seg swatch" id="colors"></div>
+        </div>
+        <div class="field">
+          <span class="lbl">Kierroksia</span>
+          <div class="seg">
+            <input type="radio" name="laps" id="laps1" value="1"><label for="laps1">1</label>
+            <input type="radio" name="laps" id="laps3" value="3" checked><label for="laps3">3</label>
+            <input type="radio" name="laps" id="laps5" value="5"><label for="laps5">5</label>
+          </div>
+        </div>
+        <div class="pb" id="setupPb"></div>
+        <div class="keys">
+          <div><kbd>↑</kbd> kaasu · <kbd>↓</kbd> jarru ja peruutus · <kbd>←</kbd> <kbd>→</kbd> ohjaus</div>
+          <div><kbd>P</kbd> tauko · <kbd>R</kbd> uusi lähtö · <kbd>M</kbd> ääni</div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-go" id="mpBtn" value="mp">Kisa-aulaan</button>
+          <button type="submit" class="btn btn-ghost" id="startBtn" value="solo">Harjoittele yksin</button>
+          <a class="btn btn-ghost" href="#">← Pelisali</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- multiplayer lobby -->
+  <div class="overlay" id="ovLobby" hidden>
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2>Kisa-aula</h2>
+      <p class="sub" id="lobbyTrack"></p>
+      <span class="netchip" id="netChip"></span>
+      <div class="status" id="lobbyStatus"></div>
+      <ul class="plist" id="lobbyPlayers"></ul>
+      <div class="field">
+        <span class="lbl">Kierroksia</span>
+        <div class="seg">
+          <input type="radio" name="mpLaps" id="mpLaps1" value="1"><label for="mpLaps1">1</label>
+          <input type="radio" name="mpLaps" id="mpLaps3" value="3" checked><label for="mpLaps3">3</label>
+          <input type="radio" name="mpLaps" id="mpLaps5" value="5"><label for="mpLaps5">5</label>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-go" id="mpStartBtn">Aloita kisa</button>
+        <button class="btn btn-ghost" id="mpLeaveBtn">Asetukset</button>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- pause -->
+  <div class="overlay" id="ovPause" hidden>
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2>Tauko</h2>
+      <div class="actions">
+        <button class="btn btn-go" id="resumeBtn">Jatka</button>
+        <button class="btn btn-ghost" id="restartBtn">Uusi lähtö</button>
+        <button class="btn btn-ghost" id="quitBtn">Asetukset</button>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- finish -->
+  <div class="overlay" id="ovFinish" hidden>
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2 id="finTitle">Maalissa!</h2>
+      <span class="badge" id="recBadge" hidden>Uusi ennätys!</span>
+      <div class="mpres" id="mpResults" hidden></div>
+      <div class="results" id="results"></div>
+      <div class="pb" id="finishRank"></div>
+      <div class="actions">
+        <button class="btn btn-go" id="againBtn">Aja uudelleen</button>
+        <button class="btn btn-go" id="toLobbyBtn" hidden>Takaisin kisa-aulaan</button>
+        <button class="btn btn-ghost" id="setupBtn">Asetukset</button>
+        <a class="btn btn-ghost" href="#">Pelisali</a>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+
+/* ================= Storage (local, phase 1) ================= */
+const KEY = 'virra-arcade.v2';   // v2: wider tracks, old lap times not comparable
+function loadDB() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d) return d;
+    const old = JSON.parse(localStorage.getItem('virra-arcade.v1'));
+    return old && old.prefs ? { prefs: old.prefs } : {};
+  } catch (e) { return {}; }
+}
+function saveDB(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+let DB = loadDB();
+DB.players = DB.players || {};
+DB.prefs = DB.prefs || {};
+for (const p of Object.values(DB.players)) {
+  if (!p.tracks) { p.tracks = {}; if (p.bestLap != null) p.tracks.hervanta = { bestLap: p.bestLap, bestRace: p.bestRace || {}, wins: p.wins || 0, races: p.races || 0 }; }
+  delete p.bestLap; delete p.bestRace; delete p.wins; delete p.races;
+}
+function stat(name, tid) { const p = DB.players[name.trim().toLowerCase()]; return p && p.tracks && p.tracks[tid]; }
+
+function fmt(t) {
+  if (t == null || !isFinite(t)) return '–';
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3);
+}
+
+/* ================= Track ================= */
+const TRACKS = [
+  { id: 'hervanta', name: 'Hervanta Hockenheim Circuit', tag: 'Mutkainen tekninen rata',
+    ctrl: [[400,300],[900,240],[1350,330],[1700,250],[2100,330],[2300,600],[2150,880],[1800,900],[1550,1050],[1600,1300],
+      [1900,1400],[2250,1500],[2300,1850],[1950,2050],[1450,1980],[1150,1700],[850,1850],[500,1950],[250,1700],[300,1350],
+      [600,1150],[650,850],[350,650]],
+    puddles: [[0.17, 30, 46], [0.31, -34, 40], [0.47, 28, 48], [0.63, -26, 42], [0.79, 32, 44], [0.9, -30, 38]],
+    boosts: [[0.065, 0], [0.555, -18], [0.72, 20]] },
+  { id: 'suorama', name: 'Suorama Sepang Circuit', tag: 'Pitkät suorat ja hiusneula',
+    ctrl: [[300,300],[1400,270],[2450,300],[2760,420],[2720,640],[2450,660],[1850,700],[1300,760],[1050,980],[1250,1220],
+      [1700,1150],[2100,1260],[2420,1520],[2220,1830],[1600,1870],[1050,1690],[620,1810],[250,1560],[350,1150],[680,920],[420,640]],
+    puddles: [[0.2, -30, 40], [0.42, 30, 44], [0.58, -28, 42], [0.74, 30, 46], [0.88, -26, 40]],
+    boosts: [[0.05, -20], [0.14, 20], [0.33, 0], [0.66, 0]] }
+];
+const trackById = id => TRACKS.find(t => t.id === id) || TRACKS[0];
+const HALF = 117;
+const SCALE = 1.4;      // track layout scale (wider track needs more room between sections)          // half track width
+const CAR_S = 1.5;      // car drawing scale
+const CAR_R = 16;
+
+function buildTrack(CTRL0) {
+  const CTRL = CTRL0.map(([x, y]) => [x * SCALE, y * SCALE]);
+  const n = CTRL.length, raw = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = CTRL[(i - 1 + n) % n], p1 = CTRL[i], p2 = CTRL[(i + 1) % n], p3 = CTRL[(i + 2) % n];
+    for (let k = 0; k < 24; k++) {
+      const s = k / 24, s2 = s * s, s3 = s2 * s;
+      const f = j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * s + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * s2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * s3);
+      raw.push([f(0), f(1)]);
+    }
+  }
+  // resample evenly
+  const cum = [0];
+  for (let i = 1; i <= raw.length; i++) { const a = raw[i - 1], b = raw[i % raw.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const L = cum[cum.length - 1], N = Math.round(L / 8), pts = [];
+  let seg = 0;
+  for (let k = 0; k < N; k++) {
+    const d = k * L / N;
+    while (cum[seg + 1] < d) seg++;
+    const a = raw[seg], b = raw[(seg + 1) % raw.length], t = (d - cum[seg]) / (cum[seg + 1] - cum[seg]);
+    pts.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t });
+  }
+  for (let i = 0; i < N; i++) {
+    const a = pts[(i - 1 + N) % N], b = pts[(i + 1) % N];
+    const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
+    pts[i].tx = dx / l; pts[i].ty = dy / l; pts[i].nx = -dy / l; pts[i].ny = dx / l;
+  }
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const p of pts) { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); }
+  const M = 260;
+  return { pts, N, L, ox: Math.floor(minX - M), oy: Math.floor(minY - M), w: Math.ceil(maxX - minX + 2 * M), h: Math.ceil(maxY - minY + 2 * M) };
+}
+let T, P, N, PUDDLES, BOOSTS, LAMPS, TRACK;
+const at = (frac, off = 0) => { const p = P[Math.floor(((frac % 1) + 1) % 1 * N)]; return { x: p.x + p.nx * off, y: p.y + p.ny * off, p }; };
+function loadTrack(id) {
+  TRACK = trackById(id);
+  T = buildTrack(TRACK.ctrl); P = T.pts; N = T.N;
+  PUDDLES = TRACK.puddles.map(([f, o, r]) => Object.assign(at(f, o * 1.5), { r: r * 1.25 }));
+  BOOSTS = TRACK.boosts.map(([f, o]) => Object.assign(at(f, o * 1.5), { len: 60, wid: 54 }));
+  LAMPS = []; const nl = Math.round(T.L / 340); for (let k = 0; k < nl; k++) LAMPS.push(at(k / nl + 0.012, (k % 2 ? 1 : -1) * (HALF + 12)));
+}
+const SECTORS = 8;
+
+// nearest point on centerline (segment based, windowed search)
+function nearest(x, y, hint) {
+  let best = 1e18, bi = 0, bx = 0, by = 0;
+  const range = hint == null ? N : 70, start = hint == null ? 0 : hint - 70;
+  for (let k = 0; k < (hint == null ? N : range * 2); k++) {
+    const i = ((start + k) % N + N) % N, a = P[i], b = P[(i + 1) % N];
+    const ex = b.x - a.x, ey = b.y - a.y, l2 = ex * ex + ey * ey;
+    let t = ((x - a.x) * ex + (y - a.y) * ey) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = a.x + ex * t, py = a.y + ey * t, d = (x - px) ** 2 + (y - py) ** 2;
+    if (d < best) { best = d; bi = i; bx = px; by = py; }
+  }
+  const p = P[bi], d = Math.sqrt(best);
+  return { i: bi, d, px: bx, py: by, side: (x - bx) * p.nx + (y - by) * p.ny };
+}
+
+/* ================= Track rendering (static layer) ================= */
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function tracePath(c, off = 0) {
+  c.beginPath();
+  for (let i = 0; i <= N; i++) { const p = P[i % N]; const x = p.x + p.nx * off, y = p.y + p.ny * off; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+  c.closePath();
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+const trackCv = document.createElement('canvas');
+const brickTile = document.createElement('canvas'); brickTile.width = 116; brickTile.height = 48;
+(() => { const c = brickTile.getContext('2d'); c.fillStyle = '#0f1614'; c.fillRect(0, 0, 116, 48);
+  c.fillStyle = '#18221f'; c.fillRect(1, 1, 56, 22); c.fillRect(59, 1, 56, 22);
+  c.fillStyle = '#1c2723'; c.fillRect(-28, 25, 56, 22); c.fillRect(30, 25, 56, 22); c.fillRect(88, 25, 56, 22); })();
+let brickPat = null;
+const tctx = trackCv.getContext('2d');
+function renderTrack() {
+  trackCv.width = T.w; trackCv.height = T.h;
+  const c = tctx, R = rng(7);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  // brick walls
+  c.fillStyle = '#0f1614'; c.fillRect(0, 0, T.w, T.h);
+  const bw = 58, bh = 24;
+  for (let y = 0; y < T.h; y += bh) {
+    const off = (y / bh) % 2 ? bw / 2 : 0;
+    for (let x = -bw; x < T.w; x += bw) {
+      const v = R();
+      c.fillStyle = v < .08 ? '#2a2420' : v < .5 ? '#18221f' : '#1c2723';
+      c.fillRect(x + off + 1, y + 1, bw - 2, bh - 2);
+    }
+  }
+  // damp streaks on walls
+  for (let k = 0; k < 160; k++) {
+    const x = R() * T.w, y = R() * T.h, h = 40 + R() * 140;
+    const g = c.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, 'rgba(90,167,154,0.10)'); g.addColorStop(1, 'rgba(90,167,154,0)');
+    c.fillStyle = g; c.fillRect(x, y, 6 + R() * 10, h);
+  }
+  c.translate(-T.ox, -T.oy);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  // tunnel shadow + ledge
+  tracePath(c); c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = HALF * 2 + 56; c.stroke();
+  c.strokeStyle = '#3b4642'; c.lineWidth = HALF * 2 + 30; c.stroke();
+  c.strokeStyle = '#4d5a55'; c.lineWidth = HALF * 2 + 20; c.stroke();
+  c.strokeStyle = '#141b19'; c.lineWidth = HALF * 2 + 6; c.stroke();
+  // floor
+  c.strokeStyle = '#2a3431'; c.lineWidth = HALF * 2; c.stroke();
+  // floor speckle, clipped to floor
+  c.save();
+  tracePath(c, HALF); for (let i = N; i >= 0; i--) { const p = P[i % N]; c.lineTo(p.x - p.nx * HALF, p.y - p.ny * HALF); }
+  c.closePath(); c.clip('evenodd');
+  for (let k = 0; k < 9000; k++) {
+    const p = P[Math.floor(R() * N)], o = (R() * 2 - 1) * HALF;
+    c.fillStyle = R() < .5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
+    c.fillRect(p.x + p.nx * o + (R() - .5) * 8, p.y + p.ny * o + (R() - .5) * 8, 2 + R() * 4, 2 + R() * 4);
+  }
+  // panel seams across the floor
+  c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 2;
+  for (let i = 0; i < N; i += 12) { const p = P[i]; c.beginPath(); c.moveTo(p.x + p.nx * HALF, p.y + p.ny * HALF); c.lineTo(p.x - p.nx * HALF, p.y - p.ny * HALF); c.stroke(); }
+  c.restore();
+  // water channel in the middle
+  tracePath(c); c.strokeStyle = 'rgba(40,80,72,0.9)'; c.lineWidth = 30; c.stroke();
+  c.strokeStyle = 'rgba(90,167,154,0.45)'; c.lineWidth = 22; c.stroke();
+  c.strokeStyle = 'rgba(160,220,205,0.18)'; c.lineWidth = 3; c.setLineDash([22, 30]); tracePath(c, -4); c.stroke(); c.setLineDash([]);
+  // hazard edge lines
+  c.setLineDash([20, 16]); c.lineWidth = 3; c.strokeStyle = 'rgba(242,182,50,0.55)';
+  tracePath(c, HALF - 6); c.stroke(); tracePath(c, -(HALF - 6)); c.stroke(); c.setLineDash([]);
+  // grates on the floor
+  for (let i = 30; i < N; i += 85) {
+    const p = P[i], o = (i % 170 ? 1 : -1) * (HALF - 26);
+    c.save(); c.translate(p.x + p.nx * o, p.y + p.ny * o); c.rotate(Math.atan2(p.ty, p.tx));
+    c.fillStyle = '#151c1a'; c.fillRect(-18, -12, 36, 24);
+    c.fillStyle = '#3e4a46'; for (let s = -15; s < 16; s += 6) c.fillRect(s, -10, 3, 20);
+    c.restore();
+  }
+  // pipe outlets in walls
+  for (let k = 0; k < 18; k++) {
+    const q = at(k / 18 + 0.03, (k % 2 ? 1 : -1) * (HALF + 20));
+    c.fillStyle = '#0a0e0d'; c.beginPath(); c.arc(q.x, q.y, 16, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#5a504a'; c.lineWidth = 5; c.stroke();
+    c.fillStyle = 'rgba(122,150,52,0.5)'; c.beginPath(); c.arc(q.x - q.p.nx * (k % 2 ? 18 : -18), q.y - q.p.ny * (k % 2 ? 18 : -18), 9, 0, Math.PI * 2); c.fill();
+  }
+  // lamps on the ledge
+  for (const l of LAMPS) { c.fillStyle = '#2b2a22'; c.fillRect(l.x - 6, l.y - 6, 12, 12); c.fillStyle = '#ffd27a'; c.fillRect(l.x - 3, l.y - 3, 6, 6); }
+  // sludge puddles
+  for (const p of PUDDLES) {
+    const R2 = rng(Math.floor(p.x * 13 + p.y));
+    c.fillStyle = 'rgba(96,120,34,0.85)';
+    c.beginPath();
+    for (let a = 0; a <= 16; a++) { const ang = a / 16 * Math.PI * 2, rr2 = p.r * (0.8 + R2() * 0.3); a ? c.lineTo(p.x + Math.cos(ang) * rr2, p.y + Math.sin(ang) * rr2) : c.moveTo(p.x + Math.cos(ang) * rr2, p.y + Math.sin(ang) * rr2); }
+    c.closePath(); c.fill();
+    c.fillStyle = 'rgba(160,190,70,0.35)'; c.beginPath(); c.ellipse(p.x - p.r * .25, p.y - p.r * .25, p.r * .35, p.r * .18, -0.6, 0, Math.PI * 2); c.fill();
+  }
+  // boost pads
+  for (const b of BOOSTS) {
+    c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.p.ty, b.p.tx));
+    c.fillStyle = 'rgba(20,20,10,0.8)'; c.fillRect(-b.len / 2, -b.wid / 2, b.len, b.wid);
+    c.fillStyle = '#f2b632';
+    for (let s = -2; s <= 1; s++) { c.beginPath(); c.moveTo(s * 13 - 2, -14); c.lineTo(s * 13 + 8, 0); c.lineTo(s * 13 - 2, 14); c.lineTo(s * 13 + 3, 14); c.lineTo(s * 13 + 13, 0); c.lineTo(s * 13 + 3, -14); c.closePath(); c.fill(); }
+    c.restore();
+  }
+  // start / finish line
+  const s = P[0];
+  c.save(); c.translate(s.x, s.y); c.rotate(Math.atan2(s.ty, s.tx));
+  const sq = 10;
+  for (let r = 0; r < 2; r++) for (let k = -HALF; k < HALF; k += sq) { c.fillStyle = ((k / sq + r) & 1) ? '#e8e8e0' : '#111'; c.fillRect(r * sq - sq, k, sq, sq); }
+  c.restore();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ================= Network ================= */
+// Firebase when configured (firebase-config.js), otherwise a local stand-in that
+// keeps results in this browser and links tabs of the same browser together.
+const nameKey = n => n.trim().toLowerCase().replace(/[.#$\[\]\/\s]+/g, '_').slice(0, 24) || '_';
+const FRESH_MS = 9000;
+function freshPlayers(players, now) {
+  const out = {};
+  for (const [k, p] of Object.entries(players || {})) if (p && p.name && now - (p.t || 0) < FRESH_MS) out[k] = p;
+  return out;
+}
+function localBoardRows(tid) {
+  const d = loadDB();
+  return Object.values(d.players || {}).map(p => ({ name: p.name, ...(p.tracks && p.tracks[tid] || {}) }));
+}
+function withTimeout(pr, ms) { return Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
+
+function FirebaseNet(cfg) {
+  const self = { kind: 'firebase', uid: null };
+  let db, off = 0, roomRef = null, meRef = null, hb = 0;
+  const TS = () => firebase.database.ServerValue.TIMESTAMP;
+  self.init = async () => {
+    firebase.initializeApp(cfg);
+    await withTimeout(firebase.auth().signInAnonymously(), 10000);
+    self.uid = firebase.auth().currentUser.uid;
+    db = firebase.database();
+    db.ref('.info/serverTimeOffset').on('value', s => { off = s.val() || 0; });
+    await withTimeout(db.ref('rally/board/' + TRACKS[0].id).limitToFirst(1).once('value'), 10000);
+  };
+  self.serverNow = () => Date.now() + off;
+  self.watchBoard = (tid, cb) => {
+    const r = db.ref('rally/board/' + tid), h = s => cb(Object.values(s.val() || {}));
+    r.on('value', h, () => cb([]));
+    return () => r.off('value', h);
+  };
+  self.submitResult = (tid, name, res) => db.ref('rally/board/' + tid + '/' + nameKey(name)).transaction(cur => {
+    cur = cur || { name, races: 0, wins: 0 };
+    cur.name = name; cur.races = (cur.races || 0) + 1; cur.wins = cur.wins || 0;
+    if (res.bestLap != null && (cur.bestLap == null || res.bestLap < cur.bestLap)) cur.bestLap = res.bestLap;
+    if (res.won) cur.wins += 1;
+    cur.updated = self.serverNow();
+    return cur;
+  }).catch(e => console.warn('tulos', e));
+  self.joinRoom = (tid, me, cb) => {
+    self.leaveRoom();
+    roomRef = db.ref('rally/rooms/' + tid);
+    meRef = roomRef.child('players/' + self.uid);
+    meRef.onDisconnect().remove();
+    meRef.set(Object.assign({}, me, { t: TS() }));
+    roomRef.on('value', s => { const v = s.val() || {}; cb({ state: v.state || null, players: v.players || {}, winner: v.winner || null }); });
+    hb = setInterval(() => meRef && meRef.update({ t: TS() }), 3000);
+  };
+  self.updateMe = patch => { if (meRef) meRef.update(Object.assign({}, patch, { t: TS() })); };
+  self.leaveRoom = () => {
+    clearInterval(hb);
+    if (roomRef) { roomRef.off(); meRef.onDisconnect().cancel(); meRef.remove(); }
+    roomRef = meRef = null;
+  };
+  self.startRace = (laps, parts, force) => roomRef.child('state').transaction(cur => {
+    if (cur && cur.status === 'race' && !force) return;
+    return { status: 'race', raceId: 'r' + self.serverNow().toString(36) + Math.random().toString(36).slice(2, 6), laps, startAt: self.serverNow() + 5000, parts };
+  }).then(r => r.committed);
+  self.claimWin = (raceId, info) => roomRef.child('winner').transaction(cur => {
+    if (cur && cur.raceId === raceId) return;
+    return Object.assign({ raceId, at: self.serverNow() }, info);
+  }).then(r => r.committed);
+  self.endRace = raceId => roomRef && roomRef.child('state').transaction(cur => {
+    if (!cur || cur.raceId !== raceId || cur.status !== 'race') return;
+    return Object.assign({}, cur, { status: 'lobby' });
+  });
+  return self;
+}
+
+function LocalNet() {
+  const self = { kind: 'local', uid: 'L' + Math.random().toString(36).slice(2, 10) };
+  let bc = null; try { bc = new BroadcastChannel('virra-net'); } catch (e) {}
+  let track = null, cb = null, me = null, hb = 0, room = { state: null, players: {}, winner: null };
+  const boardCbs = new Set();
+  const post = m => { try { bc && bc.postMessage(m); } catch (e) {} };
+  const emit = () => { if (!cb || !me) return; room.players[self.uid] = me; cb({ state: room.state, players: freshPlayers(room.players, Date.now()), winner: room.winner }); };
+  if (bc) bc.onmessage = e => {
+    const m = e.data || {};
+    if (m.type === 'board') { boardCbs.forEach(f => f()); return; }
+    if (!track || m.track !== track) return;
+    if (m.type === 'me') room.players[m.uid] = m.me;
+    else if (m.type === 'leave') delete room.players[m.uid];
+    else if (m.type === 'state') room.state = m.state;
+    else if (m.type === 'winner') { if (!room.winner || room.winner.raceId !== m.winner.raceId) room.winner = m.winner; }
+    else if (m.type === 'hello') { post({ type: 'sync', track, state: room.state, winner: room.winner }); if (me) post({ type: 'me', track, uid: self.uid, me }); }
+    else if (m.type === 'sync') {
+      if (m.state && (!room.state || (m.state.startAt || 0) > (room.state.startAt || 0))) room.state = m.state;
+      if (m.winner && !room.winner) room.winner = m.winner;
+    }
+    emit();
+  };
+  self.init = async () => {};
+  self.serverNow = () => Date.now();
+  self.watchBoard = (tid, f) => { const run = () => f(localBoardRows(tid)); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
+  self.submitResult = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
+  self.joinRoom = (tid, m, f) => {
+    self.leaveRoom();
+    track = tid; cb = f; me = Object.assign({}, m, { t: Date.now() }); room = { state: null, players: {}, winner: null };
+    post({ type: 'hello', track }); post({ type: 'me', track, uid: self.uid, me });
+    hb = setInterval(() => { if (!me) return; me.t = Date.now(); post({ type: 'me', track, uid: self.uid, me }); emit(); }, 1000);
+    emit();
+  };
+  self.updateMe = p => { if (!me) return; Object.assign(me, p, { t: Date.now() }); post({ type: 'me', track, uid: self.uid, me }); emit(); };
+  self.leaveRoom = () => { if (track) post({ type: 'leave', track, uid: self.uid }); clearInterval(hb); track = cb = me = null; };
+  self.startRace = async (laps, parts, force) => {
+    if (room.state && room.state.status === 'race' && !force) return false;
+    room.state = { status: 'race', raceId: 'r' + Date.now().toString(36), laps, startAt: Date.now() + 5000, parts };
+    post({ type: 'state', track, state: room.state }); emit(); return true;
+  };
+  self.claimWin = async (raceId, info) => {
+    if (room.winner && room.winner.raceId === raceId) return false;
+    room.winner = Object.assign({ raceId, at: Date.now() }, info);
+    post({ type: 'winner', track, winner: room.winner }); emit(); return true;
+  };
+  self.endRace = async raceId => {
+    if (!room.state || room.state.raceId !== raceId || room.state.status !== 'race') return;
+    room.state = Object.assign({}, room.state, { status: 'lobby' });
+    post({ type: 'state', track, state: room.state }); emit();
+  };
+  return self;
+}
+
+const FB_CFG = window.VIRRA_FIREBASE && window.VIRRA_FIREBASE.apiKey ? window.VIRRA_FIREBASE : null;
+let Net = FB_CFG && window.firebase ? FirebaseNet(FB_CFG) : LocalNet();
+let netReady = false, netMsg = '';
+
+/* ================= Lobby ================= */
+const thumbs = {};
+function makeThumbs() {
+  for (const t of TRACKS) {
+    loadTrack(t.id); renderTrack();
+    const c = document.createElement('canvas'); c.width = 480; c.height = 480;
+    const x = c.getContext('2d'), sc = Math.min(c.width / T.w, c.height / T.h);
+    x.fillStyle = '#0c1311'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(trackCv, (c.width - T.w * sc) / 2, (c.height - T.h * sc) / 2, T.w * sc, T.h * sc);
+    const g = x.createRadialGradient(240, 240, 120, 240, 240, 360);
+    g.addColorStop(0, 'rgba(12,19,17,0)'); g.addColorStop(1, 'rgba(12,19,17,0.7)');
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    thumbs[t.id] = c;
+  }
+}
+function copyThumb(id, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(thumbs[id], 0, 0, w, h); return c; }
+function buildLobbyTracks() {
+  const pv = $('#previews'); pv.textContent = '';
+  for (const t of TRACKS) {
+    const f = document.createElement('figure'), c = copyThumb(t.id, 480, 480), cap = document.createElement('figcaption');
+    c.setAttribute('role', 'img'); c.setAttribute('aria-label', t.name + ' ylhäältä');
+    cap.textContent = t.name; f.append(c, cap); pv.appendChild(f);
+  }
+  const tabs = $('#boardTabs'); tabs.textContent = '';
+  TRACKS.forEach(t => {
+    const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'boardTrack'; inp.id = 'bt-' + t.id; inp.value = t.id;
+    inp.checked = t.id === (DB.prefs.boardTrack || DB.prefs.track || TRACKS[0].id);
+    const lb = document.createElement('label'); lb.htmlFor = inp.id; lb.textContent = t.name;
+    tabs.append(inp, lb);
+  });
+}
+let boardTrack = () => (document.querySelector('input[name=boardTrack]:checked') || { value: TRACKS[0].id }).value;
+let boardUnsub = null, boardRows = [];
+function subscribeBoard() {
+  if (boardUnsub) { boardUnsub(); boardUnsub = null; }
+  if (!netReady) { renderBoard(); return; }
+  boardUnsub = Net.watchBoard(boardTrack(), rows => { boardRows = rows; renderBoard(); });
+}
+function renderBoard() {
+  const body = $('#boardBody'); body.textContent = '';
+  $('#boardNote').textContent = !netReady ? 'Yhdistetään tulostaulukkoon…' : Net.kind === 'firebase'
+    ? 'Yhteinen tulostaulukko. Voitot tulevat kisa-aulan kisoista, joissa on vähintään kaksi kuljettajaa.'
+    : (netMsg || 'Yhteistä tietokantaa ei ole kytketty: tulokset tallentuvat vain tähän selaimeen.');
+  const rows = boardRows.filter(p => p && p.name && (p.bestLap != null || p.wins))
+    .sort((a, b) => (a.bestLap == null) - (b.bestLap == null) || (a.bestLap - b.bestLap) || ((b.wins || 0) - (a.wins || 0))).slice(0, 10);
+  if (!rows.length) {
+    const tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = 4; td.className = 'empty'; td.textContent = 'Ei vielä tuloksia. Aja ensimmäinen kierros, niin nimesi nousee tänne.';
+    tr.appendChild(td); body.appendChild(tr); return;
+  }
+  rows.forEach((p, i) => {
+    const tr = document.createElement('tr'); if (i === 0) tr.className = 'first';
+    const cells = [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.wins || 0), 'num'], [fmt(p.bestLap), 'num']];
+    for (const [t, cl] of cells) { const td = document.createElement('td'); td.className = cl; td.textContent = t; tr.appendChild(td); }
+    body.appendChild(tr);
+  });
+}
+
+/* ================= Game state ================= */
+const COLORS = ['#d4622f', '#f2b632', '#5aa79a', '#7c8cf0', '#e05a9a', '#e4e9e2'];
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const light = document.createElement('canvas'), lctx = light.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  light.width = Math.max(1, Math.round(W / 2)); light.height = Math.max(1, Math.round(H / 2));
+}
+window.addEventListener('resize', () => { readSafe(); resize(); });
+
+const keys = { up: false, down: false, left: false, right: false, steer: 0 };
+const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+let state = 'menu';  // menu | countdown | race | paused | finished
+let car, race, cam = { x: 0, y: 0, z: 1 }, particles = [], shake = 0, simTime = 0;
+let settings = { name: '', color: COLORS[0], laps: 3, track: TRACKS[0].id };
+
+function newCar(slot) {
+  const row = slot == null ? 0 : Math.floor(slot / 2), i = ((N - 8 - row * 9) % N + N) % N, s = P[i];
+  const lat = slot == null ? 0 : (slot % 2 ? -1 : 1) * HALF * 0.42;
+  return { x: s.x + s.nx * lat, y: s.y + s.ny * lat, a: Math.atan2(s.ty, s.tx), vx: 0, vy: 0, idx: i, boost: 0, prevRear: null, onBoost: false };
+}
+function resetRace(slot) {
+  if (!TRACK || TRACK.id !== settings.track) loadTrack(settings.track);
+  renderTrack();
+  car = newCar(slot);
+  race = { need: 1, lap: 1, lapStart: 0, time: 0, laps: [], best: null, started: false, cd: 3.999, finished: false };
+  particles = []; shake = 0;
+  cam.x = car.x; cam.y = car.y;
+}
+
+/* ================= Audio ================= */
+let AC = null, eng = null, muted = !!DB.prefs.muted;
+function initAudio() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const g = AC.createGain(); g.gain.value = 0;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const o1 = AC.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 50;
+    const o2 = AC.createOscillator(); o2.type = 'square'; o2.frequency.value = 25;
+    const g2 = AC.createGain(); g2.gain.value = 0.4;
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(AC.destination);
+    o1.start(); o2.start();
+    eng = { g, o1, o2, lp };
+  } catch (e) { AC = null; }
+}
+function beep(freq, dur, vol = 0.15, type = 'square') {
+  if (!AC || muted) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = freq; g.gain.value = vol;
+  g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur);
+  o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+}
+function thud(power) {
+  if (!AC || muted) return;
+  const len = 0.12, buf = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = Math.min(0.5, power / 600);
+  s.buffer = buf; s.connect(f); f.connect(g); g.connect(AC.destination); s.start();
+}
+function updateEngine(speedFrac, throttle) {
+  if (!eng) return;
+  const t = AC.currentTime, on = !muted && (state === 'race' || state === 'countdown' || state === 'finished');
+  eng.g.gain.setTargetAtTime(on ? 0.035 + throttle * 0.03 : 0, t, 0.08);
+  eng.o1.frequency.setTargetAtTime(48 + speedFrac * 120, t, 0.05);
+  eng.o2.frequency.setTargetAtTime(24 + speedFrac * 60, t, 0.05);
+  eng.lp.frequency.setTargetAtTime(500 + speedFrac * 1400, t, 0.05);
+}
+function setMuted(m) { muted = m; DB.prefs.muted = m; saveDB(DB); $('#muteBtn').textContent = m ? '🔇' : '🔊'; }
+
+/* ================= Physics ================= */
+const MAX = 440, ACC = 430, BRAKE = 950, REV = 150, TURN = 2.7;
+function step(dt) {
+  const ctrl = state === 'race' && !race.finished;
+  const up = ctrl && keys.up, down = ctrl && keys.down;
+  const digi = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  const steerIn = ctrl ? (digi || keys.steer || 0) : 0;
+  const fx = Math.cos(car.a), fy = Math.sin(car.a), rx = -fy, ry = fx;
+  let vf = car.vx * fx + car.vy * fy, vl = car.vx * rx + car.vy * ry;
+
+  let inSludge = false;
+  for (const p of PUDDLES) if ((car.x - p.x) ** 2 + (car.y - p.y) ** 2 < (p.r * 0.9) ** 2) { inSludge = true; break; }
+  let onBoost = false;
+  for (const b of BOOSTS) {
+    const dx = car.x - b.x, dy = car.y - b.y, u = dx * b.p.tx + dy * b.p.ty, v = dx * b.p.nx + dy * b.p.ny;
+    if (Math.abs(u) < b.len / 2 + 6 && Math.abs(v) < b.wid / 2 + 6) { onBoost = true; break; }
+  }
+  if (onBoost && !car.onBoost) { car.boost = 1.1; beep(220, 0.25, 0.08, 'sawtooth'); beep(440, 0.25, 0.05, 'sawtooth'); }
+  car.onBoost = onBoost;
+  if (car.boost > 0) car.boost -= dt;
+
+  let max = MAX * (inSludge ? 0.5 : 1) * (car.boost > 0 ? 1.35 : 1);
+  const grip = inSludge ? 2.0 : 7.5;
+  if (up) { if (vf < max) vf = Math.min(max, vf + ACC * dt * (vf < 0 ? 2.2 : 1) * (car.boost > 0 ? 1.8 : 1)); }
+  else if (down) { if (vf > 8) vf -= BRAKE * dt; else if (vf > -REV) vf -= ACC * 0.55 * dt; }
+  else { const c = Math.min(Math.abs(vf), 150 * dt); vf -= Math.sign(vf) * c; }
+  if (car.boost > 0 && vf < max) vf = Math.min(max, vf + 500 * dt);
+  if (vf > max) vf -= (vf - max) * Math.min(1, 2.5 * dt);
+  vf -= vf * 0.12 * dt;
+  vl *= Math.exp(-grip * dt);
+  const sp = Math.min(1, Math.abs(vf) / 150);
+  car.a += steerIn * TURN * sp * Math.sign(vf) * (1 - 0.32 * Math.min(1, Math.abs(vf) / MAX)) * dt;
+  car.vx = fx * vf + rx * vl; car.vy = fy * vf + ry * vl;
+  car.x += car.vx * dt; car.y += car.vy * dt;
+
+  // walls
+  const nr = nearest(car.x, car.y, car.idx);
+  car.idx = nr.i;
+  const lim = HALF - CAR_R;
+  if (nr.d > lim) {
+    const nx = (car.x - nr.px) / nr.d, ny = (car.y - nr.py) / nr.d;
+    car.x = nr.px + nx * lim; car.y = nr.py + ny * lim;
+    const vn = car.vx * nx + car.vy * ny;
+    if (vn > 0) {
+      car.vx -= nx * vn * 1.35; car.vy -= ny * vn * 1.35;
+      car.vx *= 0.9; car.vy *= 0.9;
+      if (vn > 70) { thud(vn); shake = Math.min(10, vn / 40); for (let k = 0; k < Math.min(14, vn / 18); k++) spark(car.x + nx * CAR_R, car.y + ny * CAR_R, '#ffd27a'); }
+    }
+  }
+  const speed = Math.hypot(car.vx, car.vy);
+  // splashes
+  if (inSludge && speed > 90 && Math.random() < 0.6) spark(car.x, car.y, '#8fae3a', 0.6);
+  if (Math.abs(nr.side) < 14 && speed > 140 && Math.random() < 0.35) spark(car.x, car.y, '#8fd6c7', 0.5);
+  // skid marks
+  const rearX = car.x - fx * 16, rearY = car.y - fy * 16;
+  const skid = Math.abs(vl) > 60 || (down && vf > 160);
+  if (skid && car.prevRear) {
+    tctx.save(); tctx.translate(-T.ox, -T.oy);
+    tctx.strokeStyle = 'rgba(5,8,7,0.22)'; tctx.lineWidth = 5; tctx.lineCap = 'round';
+    for (const s of [-10, 10]) { tctx.beginPath(); tctx.moveTo(car.prevRear.x + rx * s, car.prevRear.y + ry * s); tctx.lineTo(rearX + rx * s, rearY + ry * s); tctx.stroke(); }
+    tctx.restore();
+  }
+  car.prevRear = { x: rearX, y: rearY };
+  car.wrong = (car.vx * P[nr.i].tx + car.vy * P[nr.i].ty) < -60;
+  car.throttle = up ? 1 : 0;
+
+  // laps
+  if (state === 'race' && !race.finished) {
+    race.time += dt;
+    const sec = Math.floor(nr.i * SECTORS / N);
+    if (race.need < SECTORS && sec === race.need) race.need++;
+    else if (race.need === SECTORS && sec === 0) completeLap();
+  }
+}
+function spark(x, y, color, spd = 1) {
+  const a = Math.random() * Math.PI * 2, v = (40 + Math.random() * 160) * spd;
+  particles.push({ x, y, vx: Math.cos(a) * v + car.vx * .3, vy: Math.sin(a) * v + car.vy * .3, life: 0.5 + Math.random() * .4, max: 0.9, color, s: 2 + Math.random() * 2.5 });
+}
+
+function completeLap() {
+  const lt = race.time - race.lapStart;
+  race.laps.push(lt);
+  race.lapStart = race.time;
+  race.need = 1;
+  const st = stat(settings.name, settings.track);
+  const prevAllTime = st && st.bestLap != null ? st.bestLap : Infinity;
+  const isBest = race.best == null || lt < race.best;
+  if (isBest) race.best = lt;
+  let msg = 'Kierros ' + race.laps.length + ': <em>' + fmt(lt) + '</em>';
+  if (lt < prevAllTime) msg += ' · uusi ennätys!'; else if (isBest && race.laps.length > 1) msg += ' · paras tänään';
+  showToast(msg);
+  beep(lt < prevAllTime ? 1320 : 880, 0.15, 0.1);
+  if (race.laps.length >= settings.laps) finishRace();
+  else race.lap++;
+}
+
+function keyOf(name) { return name.trim().toLowerCase(); }
+function finishRace() {
+  race.finished = true; state = 'finished';
+  DB = Object.assign(loadDB(), { prefs: DB.prefs }); DB.players = DB.players || {};
+  const k = keyOf(settings.name);
+  const pp = DB.players[k] || (DB.players[k] = { name: settings.name.trim(), tracks: {} });
+  pp.name = settings.name.trim();
+  const pl = pp.tracks[settings.track] || (pp.tracks[settings.track] = { bestLap: null, wins: 0, races: 0, bestRace: {} });
+  const prevBest = pl.bestLap;
+  pl.races = (pl.races || 0) + 1;
+  if (pl.bestLap == null || race.best < pl.bestLap) pl.bestLap = race.best;
+  const prevRace = pl.bestRace[settings.laps];
+  if (prevRace == null || race.time < prevRace) pl.bestRace[settings.laps] = race.time;
+  saveDB(DB);
+  const best = race.best, tid = settings.track, name = settings.name.trim();
+  if (mp) {
+    const raceId = mp.raceId, multi = Object.keys(mp.parts).length >= 2;
+    Net.updateMe({ fin: true, ft: race.time, prog: progress(), best });
+    const claim = multi ? Net.claimWin(raceId, { uid: Net.uid, name, ft: race.time }).catch(() => false) : Promise.resolve(false);
+    claim.then(won => {
+      if (won) { pl.wins = (pl.wins || 0) + 1; saveDB(DB); showToast('<em>Voitit kisan!</em>'); }
+      Net.submitResult(tid, name, { bestLap: best, won });
+    });
+  } else Net.submitResult(tid, name, { bestLap: best, won: false });
+  setTimeout(() => showFinish(prevBest, prevRace), 1200);
+}
+
+/* ================= UI glue ================= */
+let toastT = 0;
+function showToast(html) { const t = $('#toast'); t.innerHTML = html; t.hidden = false; toastT = 2.4; }
+
+function showFinish(prevBest, prevRace) {
+  if (state !== 'finished') return;
+  $('#toast').hidden = true; toastT = 0;
+  const res = $('#results'); res.textContent = '';
+  const add = (a, b, cls) => { const d = document.createElement('div'); d.className = 'r ' + (cls || ''); const s1 = document.createElement('span'), s2 = document.createElement('span'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); res.appendChild(d); };
+  add('Kokonaisaika (' + settings.laps + ' kierr.)', fmt(race.time), 'big');
+  race.laps.forEach((t, i) => add('Kierros ' + (i + 1), fmt(t), t === race.best ? 'best' : ''));
+  const newLapRec = prevBest == null || race.best < prevBest;
+  const newRaceRec = prevRace == null || race.time < prevRace;
+  $('#recBadge').hidden = !(newLapRec || newRaceRec);
+  $('#recBadge').textContent = newLapRec ? 'Uusi kierrosennätys!' : 'Uusi ennätys ' + settings.laps + ' kierroksella!';
+  const st = stat(settings.name, settings.track);
+  $('#finishRank').textContent = TRACK.name + ' · paras kierroksesi ' + fmt(st && st.bestLap);
+  $('#mpResults').hidden = !mp; $('#againBtn').hidden = !!mp; $('#toLobbyBtn').hidden = !mp;
+  $('#finTitle').textContent = 'Maalissa!';
+  if (mp) renderMpResults();
+  $('#ovFinish').hidden = false;
+  (mp ? $('#toLobbyBtn') : $('#againBtn')).focus();
+}
+
+function buildColors() {
+  const wrap = $('#colors'); wrap.textContent = '';
+  COLORS.forEach((c, i) => {
+    const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'color'; inp.id = 'col' + i; inp.value = c;
+    if (c === (DB.prefs.color || COLORS[0])) inp.checked = true;
+    const lb = document.createElement('label'); lb.htmlFor = inp.id; lb.style.background = c; lb.style.setProperty('--c', c); lb.title = 'Väri ' + (i + 1);
+    lb.setAttribute('aria-label', 'Väri ' + (i + 1));
+    wrap.append(inp, lb);
+  });
+}
+function updateSetupPb() {
+  const pl = stat($('#nameIn').value || '', selectedTrack());
+  const el = $('#setupPb');
+  if (pl && pl.bestLap != null) {
+    el.innerHTML = '';
+    el.append('Paras kierroksesi tällä radalla: ');
+    const b = document.createElement('b'); b.textContent = fmt(pl.bestLap); el.append(b);
+    const lr = pl.bestRace && pl.bestRace[selectedLaps()];
+    if (lr != null) { el.append(' · paras ' + selectedLaps() + ' kierroksen aika: '); const b2 = document.createElement('b'); b2.textContent = fmt(lr); el.append(b2); }
+  } else el.textContent = '';
+}
+const selectedTrack = () => (document.querySelector('input[name=track]:checked') || { value: TRACKS[0].id }).value;
+function buildTrackPick() {
+  const wrap = $('#trackPick'); wrap.textContent = '';
+  TRACKS.forEach(t => {
+    const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'track'; inp.id = 'tr-' + t.id; inp.value = t.id;
+    inp.checked = t.id === (DB.prefs.track || TRACKS[0].id);
+    const lb = document.createElement('label'); lb.htmlFor = inp.id;
+    const c = copyThumb(t.id, 112, 112), txt = document.createElement('span'), sm = document.createElement('small');
+    txt.textContent = t.name; sm.textContent = t.tag; txt.appendChild(sm);
+    lb.append(c, txt); wrap.append(inp, lb);
+  });
+}
+const selectedLaps = () => +(document.querySelector('input[name=laps]:checked') || { value: 3 }).value;
+
+function openSetup() {
+  leaveMp();
+  state = 'menu';
+  settings.track = DB.prefs.track || settings.track;
+  resetRace();
+  ['#ovPause', '#ovFinish', '#ovLobby'].forEach(s => $(s).hidden = true);
+  $('#ovSetup').hidden = false;
+  $('#mpBtn').disabled = !netReady; $('#mpBtn').textContent = netReady ? 'Kisa-aulaan' : 'Yhdistetään…';
+  $('#hud').hidden = true; $('#speedo').hidden = true; $('#countdown').hidden = true; $('#toast').hidden = true;
+  $('#nameIn').value = DB.prefs.name || '';
+  const lp = document.getElementById('laps' + (DB.prefs.laps || 3)); if (lp) lp.checked = true;
+  buildTrackPick(); buildColors(); updateSetupPb();
+  setTimeout(() => ($('#nameIn').value ? (netReady ? $('#mpBtn') : $('#startBtn')) : $('#nameIn')).focus(), 30);
+}
+
+function startRace() {
+  if (mp) return;
+  leaveMp();
+  initAudio();
+  if (AC && AC.state === 'suspended') AC.resume();
+  resetRace();
+  $('#ovSetup').hidden = true; $('#ovFinish').hidden = true; $('#ovPause').hidden = true;
+  $('#hud').hidden = false; $('#speedo').hidden = false;
+  $('#hudBest').textContent = '–';
+  state = 'countdown'; race.cd = 3.999; lastCd = 4;
+  cv.focus && cv.focus();
+}
+let lastCd = 4;
+
+$('#setupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#nameIn').value.trim();
+  if (!name) { $('#nameErr').hidden = false; $('#nameIn').focus(); return; }
+  $('#nameErr').hidden = true;
+  settings = { name, color: (document.querySelector('input[name=color]:checked') || { value: COLORS[0] }).value, laps: selectedLaps(), track: selectedTrack() };
+  DB.prefs.name = name; DB.prefs.color = settings.color; DB.prefs.laps = settings.laps; DB.prefs.track = settings.track; saveDB(DB);
+  if (e.submitter && e.submitter.value === 'mp') enterLobby(); else startRace();
+});
+$('#nameIn').addEventListener('input', () => { $('#nameErr').hidden = true; updateSetupPb(); });
+document.addEventListener('change', e => {
+  if (e.target.name === 'laps') updateSetupPb();
+  if (e.target.name === 'track') { updateSetupPb(); settings.track = e.target.value; if (state === 'menu') resetRace(); }
+  if (e.target.name === 'boardTrack') { DB.prefs.boardTrack = e.target.value; saveDB(DB); subscribeBoard(); }
+});
+function pause() {
+  if (state !== 'race' && state !== 'countdown') return;
+  $('#restartBtn').hidden = !!mp;
+  $('#quitBtn').textContent = mp ? 'Poistu kisasta' : 'Asetukset';
+  $('#ovPause').querySelector('h2').textContent = mp ? 'Kisa jatkuu' : 'Tauko';
+  if (!mp) { pausedFrom = state; state = 'paused'; }
+  $('#ovPause').hidden = false; $('#resumeBtn').focus();
+}
+let pausedFrom = 'race';
+function resume() { $('#ovPause').hidden = true; if (state === 'paused') state = pausedFrom; }
+$('#pauseBtn').addEventListener('click', () => $('#ovPause').hidden ? pause() : resume());
+$('#resumeBtn').addEventListener('click', resume);
+$('#restartBtn').addEventListener('click', startRace);
+$('#quitBtn').addEventListener('click', () => mp ? enterLobby() : openSetup());
+$('#againBtn').addEventListener('click', startRace);
+$('#setupBtn').addEventListener('click', openSetup);
+$('#muteBtn').addEventListener('click', () => { initAudio(); setMuted(!muted); });
+setMuted(muted);
+
+window.addEventListener('keydown', e => {
+  if ($('#game').hidden) return;
+  const k = KEYMAP[e.key];
+  if (k) { keys[k] = true; if (e.target.tagName !== 'INPUT') e.preventDefault(); return; }
+  if (e.target.tagName === 'INPUT') return;
+  const key = e.key.toLowerCase();
+  if (key === 'p' || e.key === 'Escape') { $('#ovPause').hidden ? pause() : resume(); }
+  else if (key === 'r' && !mp && (state === 'race' || state === 'paused' || state === 'finished' || state === 'countdown')) startRace();
+  else if (key === 'm') { initAudio(); setMuted(!muted); }
+});
+window.addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) keys[k] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; keys.steer = 0; });
+
+// touch controls
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+document.querySelectorAll('.tbtn').forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); keys[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} initAudio(); };
+  const off = e => { keys[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on);
+  b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// slide steering (left half of the screen)
+const zone = $('#touchL'), sBase = $('#steerBase'), sKnob = $('#steerKnob');
+const STEER_RANGE = 65, DEAD = 6;
+let steerId = null, steerX0 = 0;
+zone.addEventListener('pointerdown', e => {
+  if (steerId !== null) return;
+  e.preventDefault(); steerId = e.pointerId; steerX0 = e.clientX;
+  try { zone.setPointerCapture(e.pointerId); } catch (_) {}
+  const r = zone.getBoundingClientRect();
+  sBase.style.left = (e.clientX - r.left) + 'px'; sBase.style.top = (e.clientY - r.top) + 'px';
+  sKnob.style.transform = 'translateX(0px)'; sBase.hidden = false; zone.classList.add('used');
+  keys.steer = 0; initAudio();
+});
+zone.addEventListener('pointermove', e => {
+  if (e.pointerId !== steerId) return;
+  const dx = Math.max(-STEER_RANGE, Math.min(STEER_RANGE, e.clientX - steerX0));
+  keys.steer = Math.abs(dx) < DEAD ? 0 : (dx - Math.sign(dx) * DEAD) / (STEER_RANGE - DEAD);
+  sKnob.style.transform = 'translateX(' + dx + 'px)';
+});
+const endSteer = e => { if (e.pointerId !== steerId) return; steerId = null; keys.steer = 0; sBase.hidden = true; };
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => zone.addEventListener(ev, endSteer));
+zone.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ================= Multiplayer ================= */
+let mp = null;                 // { raceId, startAt, parts, laps } while in a shared race
+let room = { state: null, players: {}, winner: null };
+let remotes = {};              // uid -> smoothed car of another driver
+let inRoom = false, pubT = 0;
+
+function progress() { let f = car.idx / N; if (race.need <= 1 && f > 0.5) f -= 1; return race.laps.length + f; }
+function meInfo(mode) {
+  return { name: settings.name.trim(), color: settings.color, mode, raceId: mp ? mp.raceId : null,
+    x: Math.round(car.x), y: Math.round(car.y), a: +car.a.toFixed(3), prog: 0, lap: 1, fin: false, ft: null, best: null };
+}
+function enterLobby() {
+  mp = null; remotes = {};
+  state = 'menu'; resetRace();
+  ['#ovSetup', '#ovFinish', '#ovPause'].forEach(s => $(s).hidden = true);
+  $('#hud').hidden = true; $('#speedo').hidden = true; $('#countdown').hidden = true; $('#toast').hidden = true;
+  $('#ovLobby').hidden = false;
+  $('#lobbyTrack').textContent = TRACK.name;
+  const ml = document.getElementById('mpLaps' + settings.laps); if (ml) ml.checked = true;
+  $('#netChip').textContent = Net.kind === 'firebase' ? 'Yhteys päällä' : 'Paikallinen tila: vain tämän selaimen välilehdet';
+  $('#netChip').className = 'netchip' + (Net.kind === 'firebase' ? ' on' : '');
+  room = { state: null, players: {}, winner: null };
+  Net.joinRoom(settings.track, meInfo('lobby'), onRoom);
+  inRoom = true;
+  renderLobby();
+  setTimeout(() => $('#mpStartBtn').focus(), 30);
+}
+function leaveMp() { if (inRoom) Net.leaveRoom(); inRoom = false; mp = null; remotes = {}; }
+
+const raceStale = st => {
+  if (!st || st.status !== 'race') return true;
+  const now = Net.serverNow();
+  if (now > st.startAt + 15 * 60000) return true;
+  if (now < st.startAt + 8000) return false;
+  return !Object.keys(st.parts || {}).some(uid => { const p = room.players[uid]; return p && p.mode === 'race' && p.raceId === st.raceId; });
+};
+
+function onRoom(r) {
+  room = r;
+  const fresh = freshPlayers(r.players, Net.serverNow());
+  room.players = fresh;
+  // other cars in my race
+  const seen = {};
+  if (mp) for (const [uid, p] of Object.entries(fresh)) {
+    if (uid === Net.uid || p.mode !== 'race' || p.raceId !== mp.raceId) continue;
+    seen[uid] = 1;
+    const rc = remotes[uid] || (remotes[uid] = { x: p.x, y: p.y, a: p.a });
+    Object.assign(rc, { tx: p.x, ty: p.y, ta: p.a, name: p.name, color: p.color });
+  }
+  for (const uid in remotes) if (!seen[uid]) delete remotes[uid];
+  // a race that includes me has started
+  const st = r.state;
+  if (st && st.status === 'race' && st.parts && st.parts[Net.uid] != null && !mp && !$('#ovLobby').hidden
+      && Net.serverNow() < st.startAt + 4000) startMpRace(st);
+  renderLobby();
+  if (mp && !$('#ovFinish').hidden) renderMpResults();
+  maybeEndRace();
+}
+setInterval(() => { if (inRoom) { maybeEndRace(); renderLobby(); } }, 1000);
+
+function maybeEndRace() {
+  const st = room.state;
+  if (!st || st.status !== 'race') return;
+  const now = Net.serverNow();
+  if (now < st.startAt + 3000) return;
+  const racers = Object.keys(st.parts || {}).map(uid => room.players[uid]).filter(p => p && p.raceId === st.raceId && p.mode === 'race');
+  const allDone = racers.length > 0 && racers.every(p => p.fin);
+  const timeout = room.winner && room.winner.raceId === st.raceId && now > room.winner.at + 60000;
+  if (allDone || timeout || raceStale(st)) Net.endRace(st.raceId);
+}
+
+function startMpRace(st) {
+  mp = { raceId: st.raceId, startAt: st.startAt, parts: st.parts, laps: st.laps };
+  settings.laps = st.laps;
+  initAudio(); if (AC && AC.state === 'suspended') AC.resume();
+  resetRace(st.parts[Net.uid]);
+  remotes = {};
+  $('#ovLobby').hidden = true; $('#ovFinish').hidden = true;
+  $('#hud').hidden = false; $('#speedo').hidden = false;
+  state = 'countdown'; lastCd = 99;
+  Net.updateMe(Object.assign(meInfo('race'), { raceId: st.raceId }));
+}
+
+function standings() {
+  if (!mp) return [];
+  const list = [];
+  for (const uid of Object.keys(mp.parts)) {
+    if (uid === Net.uid) { list.push({ uid, me: true, name: settings.name.trim(), color: settings.color, fin: race.finished, ft: race.finished ? race.time : null, prog: progress(), lap: race.lap }); continue; }
+    const p = room.players[uid];
+    if (p && p.raceId === mp.raceId) list.push({ uid, name: p.name, color: p.color, fin: !!p.fin, ft: p.ft, prog: p.prog || 0, lap: p.lap || 1 });
+  }
+  list.sort((a, b) => (b.fin - a.fin) || (a.fin ? a.ft - b.ft : b.prog - a.prog));
+  return list;
+}
+function estGap(lead, p) {
+  if (p.fin && lead.fin) return '+' + (p.ft - lead.ft).toFixed(1) + ' s';
+  const d = lead.prog - p.prog;
+  if (d >= 1) return '-' + Math.floor(d) + ' kierr.';
+  return '+' + (d * (T.L / 360)).toFixed(1) + ' s';
+}
+
+function renderLobby() {
+  if ($('#ovLobby').hidden) return;
+  const ul = $('#lobbyPlayers'); ul.textContent = '';
+  const st = room.state, running = st && st.status === 'race' && !raceStale(st);
+  const entries = Object.entries(room.players).sort(([a], [b]) => (b === Net.uid) - (a === Net.uid));
+  for (const [uid, p] of entries) {
+    const li = document.createElement('li'); if (uid === Net.uid) li.className = 'me';
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || '#888');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+    const tg = document.createElement('span'); tg.className = 'tg';
+    tg.textContent = uid === Net.uid ? 'sinä' : p.mode === 'race' ? (p.fin ? 'maalissa' : 'kisassa') : 'aulassa';
+    li.append(d, nm, tg); ul.appendChild(li);
+  }
+  const waiting = entries.filter(([, p]) => p.mode !== 'race').length;
+  const status = $('#lobbyStatus'); status.textContent = '';
+  if (running) {
+    const n = Object.keys(st.parts).length;
+    status.append('Kisa käynnissä: '); const b = document.createElement('b'); b.textContent = n + ' kuljettajaa, ' + st.laps + ' kierr.'; status.append(b);
+    status.append('. Pääset mukaan seuraavaan lähtöön.');
+  } else {
+    status.textContent = waiting > 1
+      ? 'Aulassa ' + waiting + ' kuljettajaa. Kun joku painaa Aloita kisa, kaikki aulassa olevat lähtevät mukaan 5 sekunnin päästä.'
+      : 'Odotetaan muita. Voit myös aloittaa yksin, mutta voitto lasketaan vain kisasta, jossa on vähintään kaksi kuljettajaa.';
+  }
+  const btn = $('#mpStartBtn');
+  btn.disabled = !!running;
+  const laps = +(document.querySelector('input[name=mpLaps]:checked') || { value: 3 }).value;
+  btn.textContent = running ? 'Kisa käynnissä…' : 'Aloita kisa · ' + laps + ' kierr.';
+}
+$('#mpStartBtn').addEventListener('click', async () => {
+  const st = room.state;
+  if (st && st.status === 'race' && !raceStale(st)) return;
+  const laps = +(document.querySelector('input[name=mpLaps]:checked') || { value: 3 }).value;
+  settings.laps = laps; DB.prefs.laps = laps; saveDB(DB);
+  const uids = Object.entries(room.players).filter(([uid, p]) => uid === Net.uid || p.mode !== 'race').map(([uid]) => uid).sort();
+  const parts = {}; uids.forEach((uid, i) => parts[uid] = i);
+  $('#mpStartBtn').disabled = true;
+  try { await Net.startRace(laps, parts, raceStale(st) && !!st); } catch (e) { console.warn(e); }
+  renderLobby();
+});
+$('#mpLeaveBtn').addEventListener('click', openSetup);
+$('#toLobbyBtn').addEventListener('click', enterLobby);
+document.addEventListener('change', e => { if (e.target.name === 'mpLaps') renderLobby(); });
+window.addEventListener('pagehide', () => { if (inRoom) Net.leaveRoom(); });
+
+function renderMpResults() {
+  const box = $('#mpResults'); box.textContent = '';
+  const list = standings(), lead = list[0];
+  const w = room.winner && mp && room.winner.raceId === mp.raceId ? room.winner : null;
+  $('#finTitle').textContent = w ? (w.uid === Net.uid ? 'Voitit kisan!' : 'Voittaja: ' + w.name) : 'Maalissa!';
+  list.forEach((p, i) => {
+    const r = document.createElement('div'); r.className = 'r' + (p.me ? ' me' : '');
+    const a = document.createElement('span'); a.textContent = (i + 1) + '.';
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || '#888');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+    const t = document.createElement('span'); t.textContent = p.fin ? fmt(p.ft) : 'ajaa… K' + Math.min(p.lap, mp.laps) + '/' + mp.laps;
+    r.append(a, d, nm, t); box.appendChild(r);
+  });
+}
+
+function updateStandingsHud() {
+  const show = !!mp && (state === 'race' || state === 'countdown' || state === 'finished');
+  $('#hudPos').hidden = !show; $('#standings').hidden = !show;
+  if (!show) return;
+  const list = standings(), me = list.findIndex(p => p.me);
+  $('#hudPos').textContent = 'SIJA ' + (me + 1) + '/' + list.length;
+  const ol = $('#standings'); ol.textContent = '';
+  const lead = list[0];
+  list.forEach((p, i) => {
+    if (i >= 4 && !p.me) return;
+    const li = document.createElement('li'); if (p.me) li.className = 'me';
+    const a = document.createElement('span'); a.textContent = (i + 1) + '.';
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || '#888');
+    const nm = document.createElement('span'); nm.textContent = p.name;
+    const g = document.createElement('span'); g.textContent = i === 0 ? (p.fin ? 'maali' : '') : estGap(lead, p);
+    li.append(a, d, nm, g); ol.appendChild(li);
+  });
+}
+
+function tickMp(dt) {
+  if (!mp) return;
+  const k = Math.min(1, dt * 10);
+  for (const r of Object.values(remotes)) {
+    r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k;
+    let da = r.ta - r.a; da = Math.atan2(Math.sin(da), Math.cos(da)); r.a += da * k;
+  }
+  pubT -= dt;
+  if (pubT <= 0 && (state === 'race' || state === 'countdown' || state === 'finished')) {
+    pubT = 0.1;
+    Net.updateMe({ x: Math.round(car.x), y: Math.round(car.y), a: +car.a.toFixed(3), prog: +progress().toFixed(4), lap: race.lap, best: race.best });
+  }
+}
+
+/* ================= Rendering ================= */
+function drawCar(c, x, y, a, color, boosting) {
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(CAR_S, CAR_S);
+  c.fillStyle = 'rgba(0,0,0,0.45)'; rr(c, -15, -8, 34, 20, 5); c.fill();
+  if (boosting) {
+    c.fillStyle = Math.random() < .5 ? '#ffb347' : '#ff7a2f';
+    c.beginPath(); c.moveTo(-17, -5); c.lineTo(-30 - Math.random() * 10, 0); c.lineTo(-17, 5); c.closePath(); c.fill();
+  }
+  c.fillStyle = '#080808';
+  c.fillRect(-13, -11, 8, 4); c.fillRect(6, -11, 8, 4); c.fillRect(-13, 7, 8, 4); c.fillRect(6, 7, 8, 4);
+  c.fillStyle = color; rr(c, -17, -9, 34, 18, 5); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.25)'; rr(c, -17, 3, 34, 6, 3); c.fill();
+  c.fillStyle = '#16232a'; rr(c, -3, -7, 10, 14, 3); c.fill();
+  c.fillStyle = '#22343c'; rr(c, -12, -6, 6, 12, 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(-17, -1.2, 34, 2.4);
+  c.fillStyle = '#fff4c2'; c.fillRect(15, -7, 2.5, 4); c.fillRect(15, 3, 2.5, 4);
+  c.fillStyle = '#ff3b2f'; c.fillRect(-17.5, -7, 1.8, 3.5); c.fillRect(-17.5, 3.5, 1.8, 3.5);
+  c.restore();
+}
+
+function render(dt) {
+  const speed = Math.hypot(car.vx, car.vy), sf = Math.min(1, speed / MAX);
+  const baseZ = Math.max(0.55, Math.min(1.35, Math.min(W, H) / 720));
+  const tz = baseZ * (1 - 0.14 * sf);
+  cam.z += (tz - cam.z) * (1 - Math.exp(-2 * dt));
+  const tx = car.x + car.vx * 0.38, ty = car.y + car.vy * 0.38;
+  const k = 1 - Math.exp(-5 * dt);
+  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  const z = cam.z;
+  const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
+  shake *= Math.exp(-10 * dt);
+  const ox = W / 2 - cam.x * z + sx, oy = H / 2 - cam.y * z + sy;
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!brickPat) brickPat = ctx.createPattern(brickTile, 'repeat');
+  ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * ox, DPR * oy);
+  ctx.fillStyle = brickPat; ctx.fillRect(-ox / z, -oy / z, W / z, H / z);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // visible region of the track layer
+  const vx0 = (0 - ox) / z - T.ox, vy0 = (0 - oy) / z - T.oy, vw = W / z, vh = H / z;
+  const sx0 = Math.max(0, vx0), sy0 = Math.max(0, vy0), sx1 = Math.min(T.w, vx0 + vw), sy1 = Math.min(T.h, vy0 + vh);
+  if (sx1 > sx0 && sy1 > sy0) ctx.drawImage(trackCv, sx0, sy0, sx1 - sx0, sy1 - sy0, ox + (sx0 + T.ox) * z, oy + (sy0 + T.oy) * z, (sx1 - sx0) * z, (sy1 - sy0) * z);
+
+  ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * ox, DPR * oy);
+  // particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt; if (p.life <= 0) { particles.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92;
+    ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+  }
+  ctx.globalAlpha = 1;
+  for (const r of Object.values(remotes)) {
+    ctx.globalAlpha = 0.85; drawCar(ctx, r.x, r.y, r.a, r.color || '#888', false); ctx.globalAlpha = 1;
+    ctx.font = '600 ' + (13 / z).toFixed(1) + 'px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillText(r.name || '', r.x + 1 / z, r.y - 34 + 1 / z);
+    ctx.fillStyle = '#e4e9e2'; ctx.fillText(r.name || '', r.x, r.y - 34);
+  }
+  drawCar(ctx, car.x, car.y, car.a, settings.color || COLORS[0], car.boost > 0);
+
+  // lighting: dark layer with holes for headlights + lamps
+  const lw = light.width, lh = light.height, ls = lw / W;
+  lctx.globalCompositeOperation = 'source-over';
+  lctx.clearRect(0, 0, lw, lh);
+  lctx.fillStyle = 'rgba(3,6,5,0.68)'; lctx.fillRect(0, 0, lw, lh);
+  lctx.globalCompositeOperation = 'destination-out';
+  const toS = (x, y) => [(ox + x * z) * ls, (oy + y * z) * ls];
+  const hole = (x, y, r, a) => { const g = lctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); lctx.fillStyle = g; lctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  for (const l of LAMPS) { const [x, y] = toS(l.x, l.y); if (x > -200 && y > -200 && x < lw + 200 && y < lh + 200) hole(x, y, 190 * z * ls, 0.75); }
+  const [cx, cy] = toS(car.x, car.y);
+  hole(cx, cy, 120 * z * ls, 0.9);
+  // headlight cone
+  lctx.save(); lctx.translate(cx, cy); lctx.rotate(car.a);
+  const cl = 330 * z * ls, g = lctx.createLinearGradient(0, 0, cl, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  lctx.fillStyle = g; lctx.beginPath(); lctx.moveTo(10 * z * ls, -8 * z * ls); lctx.lineTo(cl, -cl * 0.45); lctx.lineTo(cl, cl * 0.45); lctx.lineTo(10 * z * ls, 8 * z * ls); lctx.closePath(); lctx.fill();
+  lctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(light, 0, 0, cv.width, cv.height);
+  // warm tint on headlight
+  ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * ox, DPR * oy);
+  ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.a); ctx.globalCompositeOperation = 'lighter';
+  const hg = ctx.createLinearGradient(0, 0, 300, 0); hg.addColorStop(0, 'rgba(255,220,140,0.10)'); hg.addColorStop(1, 'rgba(255,220,140,0)');
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.moveTo(14, -8); ctx.lineTo(300, -135); ctx.lineTo(300, 135); ctx.lineTo(14, 8); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  drawMinimap();
+}
+
+let mini = null;
+function drawMinimap() {
+  const mw = Math.min(150, W * 0.28, H * 0.3 * T.w / T.h), s = mw / T.w, mh = T.h * s;
+  const x0 = W - mw - 14 - safeRight, y0 = 14 + safeTop;
+  placeButtons(mw, mh);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(12,19,17,0.7)'; ctx.fillRect(x0 - 6, y0 - 6, mw + 12, mh + 12);
+  ctx.save(); ctx.translate(x0, y0); ctx.scale(s, s); ctx.translate(-T.ox, -T.oy);
+  ctx.lineJoin = 'round';
+  tracePath(ctx); ctx.strokeStyle = '#3b4642'; ctx.lineWidth = HALF * 2; ctx.stroke();
+  ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(P[0].x + P[0].nx * HALF, P[0].y + P[0].ny * HALF); ctx.lineTo(P[0].x - P[0].nx * HALF, P[0].y - P[0].ny * HALF); ctx.stroke();
+  for (const r of Object.values(remotes)) { ctx.fillStyle = r.color || '#888'; ctx.beginPath(); ctx.arc(r.x, r.y, 55, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = settings.color || COLORS[0]; ctx.beginPath(); ctx.arc(car.x, car.y, 70, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 16; ctx.stroke();
+  ctx.restore();
+}
+let safeTop = 0, safeRight = 0, btnKey = '';
+function readSafe() {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:0;right:0;height:env(safe-area-inset-top,0px);width:env(safe-area-inset-right,0px);visibility:hidden';
+  document.body.appendChild(d); const r = d.getBoundingClientRect(); safeTop = r.height; safeRight = r.width; d.remove();
+}
+// sound/pause buttons: under the minimap in portrait, left of it in landscape
+function placeButtons(mw, mh) {
+  const portrait = H > W, key = [portrait, Math.round(mw), Math.round(mh), safeTop, safeRight].join();
+  if (key === btnKey) return; btnKey = key;
+  const tb = $('.topbtns');
+  tb.style.flexDirection = portrait ? 'row' : 'column';
+  tb.style.top = (portrait ? 14 + safeTop + mh + 14 : 8 + safeTop) + 'px';
+  tb.style.right = (portrait ? 8 + safeRight : 14 + safeRight + mw + 16) + 'px';
+}
+
+function updateHud() {
+  $('#hudLap').textContent = 'KIERROS ' + Math.min(race.lap, settings.laps) + '/' + settings.laps;
+  $('#hudTime').textContent = fmt(race.time);
+  $('#hudLapTime').textContent = fmt(race.finished ? race.laps[race.laps.length - 1] : race.time - race.lapStart);
+  $('#hudBest').textContent = fmt(race.best);
+  const vf = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a);
+  $('#spd').textContent = Math.round(Math.abs(vf) * 0.32);
+  $('#wrongway').hidden = !(state === 'race' && car.wrong);
+}
+
+/* ================= Loop ================= */
+let raf = 0, last = 0;
+function frame(t) {
+  raf = requestAnimationFrame(frame);
+  let dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  if (state === 'paused') { render(0); return; }
+  if (state === 'countdown') {
+    if (mp) race.cd = (mp.startAt - Net.serverNow()) / 1000; else race.cd -= dt;
+    const n = Math.ceil(race.cd);
+    const el = $('#countdown');
+    if (n !== lastCd) { lastCd = n; if (n > 0) { el.textContent = n > 3 ? 'Valmiina' : n; if (n <= 3) beep(440, 0.18, 0.12); } }
+    el.hidden = false;
+    if (race.cd <= 0) { state = 'race'; el.textContent = 'AJA!'; beep(880, 0.35, 0.14); setTimeout(() => { if (el.textContent === 'AJA!') el.hidden = true; }, 700); }
+  }
+  const h = 1 / 120;
+  let acc = dt;
+  while (acc > 1e-6) { const d = Math.min(h, acc); step(d); acc -= d; }
+  tickMp(dt);
+  render(dt);
+  if (state !== 'menu') { updateHud(); updateStandingsHud(); }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').hidden = true; }
+  updateEngine(Math.min(1, Math.hypot(car.vx, car.vy) / MAX), car.throttle || 0);
+}
+
+/* ================= Routing ================= */
+function route() {
+  const inGame = location.hash === '#viemari-rally';
+  $('#lobby').hidden = inGame;
+  $('#game').hidden = !inGame;
+  document.body.style.overflow = inGame ? 'hidden' : '';
+  if (inGame) {
+    $('#touchL').hidden = !isTouch; $('#touchR').hidden = !isTouch;
+    readSafe(); resize(); openSetup();
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  } else {
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+    state = 'menu';
+    if (eng) updateEngine(0, 0);
+    if (AC && AC.state === 'running') AC.suspend();
+    leaveMp();
+    subscribeBoard();
+  }
+}
+window.__viemari = () => ({ car, race, P, N, keys, state, mp, room, remotes, net: Net });
+window.addEventListener('hashchange', route);
+makeThumbs(); buildLobbyTracks();
+loadTrack(settings.track); resetRace();
+route();
+Net.init().catch(err => {
+  console.warn('Firebase ei käytössä:', err);
+  Net = LocalNet();
+  netMsg = 'Yhteyttä yhteiseen tietokantaan ei saatu: tulokset tallentuvat vain tähän selaimeen.';
+}).finally(() => {
+  netReady = true;
+  if ($('#game').hidden) subscribeBoard();
+  else if (!$('#ovSetup').hidden) { $('#mpBtn').disabled = false; $('#mpBtn').textContent = 'Kisa-aulaan'; }
+});
+})();
+</script>
+</body>
+</html>

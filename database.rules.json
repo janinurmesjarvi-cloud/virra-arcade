@@ -1,0 +1,33 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rally": {
+      "board": {
+        ".read": true,
+        "$track": {
+          "$player": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['name', 'races', 'wins'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+            "races": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "wins": { ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() <= data.val() + 1)" },
+            "bestLap": { ".validate": "newData.isNumber() && newData.val() > 15" },
+            "updated": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        }
+      },
+      "rooms": {
+        "$track": {
+          ".read": "auth != null",
+          "state": { ".write": "auth != null" },
+          "winner": { ".write": "auth != null" },
+          "players": {
+            "$uid": { ".write": "auth != null && auth.uid === $uid" }
+          }
+        }
+      }
+    }
+  }
+}
