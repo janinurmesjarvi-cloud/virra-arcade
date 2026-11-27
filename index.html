@@ -293,6 +293,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .game-row { align-items: stretch; }
 .daily-promo { background: rgba(255,95,162,.14); border: 1px dashed var(--rust); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--fg); }
 .daily-promo b { color: var(--hazard); display: block; }
+.daily-promo .once { display: inline-block; background: var(--rust); color: #fff; font-family: var(--f-display); font-size: 13px; letter-spacing: .04em; padding: 2px 10px; border-radius: 999px; margin: 6px 6px 4px 0; transform: rotate(-2deg); }
 .daily-board { border-top: 6px solid var(--hazard); }
 .daily-btn-done { opacity: .7; }
 .daynav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -429,14 +430,14 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <div class="eyebrow">Peli 03</div>
           <h2>Sanajahti</h2>
           <p style="margin:0;color:var(--muted)">Etsi kirjainruudukosta suomen kielen sanoja vetämällä kirjaimesta toiseen. Mitä pidempi sana, sitä enemmän pisteitä. Kierros kestää 3 minuuttia, ja mukaan mahtuu 1–20 pelaajaa.</p>
-          <div class="daily-promo"><b>Uutta joka päivä: Päivän ruudukko!</b> Kaikilla on sama ruudukko, ja jokaisella on päivässä yksi yritys. Pelaa silloin kun ehdit ja katso, kuka nousee päivän kärkeen.</div>
+          <div class="daily-promo"><b>Uutta joka päivä: Päivän ruudukko!</b><span class="once">Vain yksi yritys!</span> Kaikilla on sama ruudukko, mutta sen saa pelata vain kerran päivässä. Ei harjoituskierroksia, ei uusintoja: yksi tilaisuus nousta päivän kärkeen.</div>
           <div class="meta">
             <span class="chip">1–20 pelaajaa</span>
             <span class="chip">4×4 tai 5×5</span>
             <span class="chip">3 min</span>
-            <span class="chip">Päivän ruudukko</span>
+            <span class="chip">Päivän ruudukko · 1 yritys</span>
           </div>
-          <div class="actions"><a class="btn btn-go" href="#paivan-ruudukko" id="wjDailyBtn">Päivän ruudukko ▸</a> <a class="btn btn-ghost" href="#sanajahti" id="wjPlayBtn">Vapaa peli / moninpeli</a></div>
+          <div class="actions"><a class="btn btn-go" href="#paivan-ruudukko" id="wjDailyBtn">Päivän ruudukko · 1 yritys ▸</a> <a class="btn btn-ghost" href="#sanajahti" id="wjPlayBtn">Vapaa peli / moninpeli</a></div>
           <div class="pb" id="wjDailyMine"></div>
           <div class="yday" id="wjYesterday" hidden></div>
         </div>
@@ -606,7 +607,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       </div>
       <div class="err" id="wjLoadErr" hidden>Sanaston lataus epäonnistui. Päivitä sivu ja yritä uudelleen.</div>
       <div class="actions">
-        <button class="btn btn-go" id="wjDailyStart">Päivän ruudukko</button>
+        <button class="btn btn-go" id="wjDailyStart">Päivän ruudukko · 1 yritys</button>
         <button class="btn btn-ghost" id="wjMpBtn">Kierrosaulaan</button>
         <button class="btn btn-ghost" id="wjSoloBtn">Pelaa yksin</button>
       </div>
@@ -1534,7 +1535,7 @@ function renderDailyBoard() {
     const rank = todayRows.findIndex(p => nameKey(p.name) === nameKey(DB.prefs.name || '')) + 1;
     $('#wjDailyMine').textContent = 'Pelasit tänään: ' + mine.score + ' p' + (rank ? ' · sija ' + rank + '. / ' + todayRows.length : '') + '. Uusi ruudukko huomenna.';
     btn.textContent = 'Päivän ruudukko pelattu ✓'; btn.classList.add('daily-btn-done');
-  } else { $('#wjDailyMine').textContent = ''; btn.textContent = 'Päivän ruudukko ▸'; btn.classList.remove('daily-btn-done'); }
+  } else { $('#wjDailyMine').textContent = ''; btn.textContent = 'Päivän ruudukko · 1 yritys ▸'; btn.classList.remove('daily-btn-done'); }
 }
 document.addEventListener('change', e => { if (e.target.name === 'dailyTab') { dailyTab = e.target.value; renderDailyBoard(); } });
 $('#dayPrev').addEventListener('click', () => { pastIdx--; renderDailyBoard(); });
@@ -2928,8 +2929,8 @@ async function wjDailyStatus() {
 function wjShowDailyInfo(st) {
   const b = $('#wjDailyStart');
   b.disabled = !!st;
-  b.textContent = st ? 'Päivän ruudukko pelattu ✓' : 'Päivän ruudukko';
-  $('#wjDailyInfo').textContent = st ? 'Olet jo pelannut tämän päivän ruudukon' + (st.score != null ? ' (' + st.score + ' p)' : '') + '. Uusi ruudukko huomenna.' : 'Päivän ruudukko ' + fiDate(todayKey()) + ': sama 5 × 5 -ruudukko kaikille, yksi yritys.';
+  b.textContent = st ? 'Päivän ruudukko pelattu ✓' : 'Päivän ruudukko · 1 yritys';
+  $('#wjDailyInfo').textContent = st ? 'Olet jo pelannut tämän päivän ruudukon' + (st.score != null ? ' (' + st.score + ' p)' : '') + '. Uusi ruudukko huomenna.' : 'Päivän ruudukko ' + fiDate(todayKey()) + ': sama 5 × 5 -ruudukko kaikille. Vain yksi yritys, joka käytetään heti kun aloitat, joten keskity!';
 }
 async function wjDaily() {
   try { await wjLoad(); } catch (e) { $('#wjLoadErr').hidden = false; return; }
