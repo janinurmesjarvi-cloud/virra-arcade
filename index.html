@@ -307,6 +307,16 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .sn-card .card-body h2 { font-family: var(--f-display); }
 .sn-score { font-family: var(--f-lcd); font-size: 44px; line-height: 1; color: var(--fg); }
 .snake-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-width: 100%; background: var(--lcd); border-bottom: 1px solid var(--line); }
+.invite { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); display: grid; gap: 8px; }
+.invite-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.invite-head b { font-family: var(--f-display); font-weight: 400; color: var(--hazard); font-size: 16px; }
+.invite-head span { color: var(--muted); font-size: 14px; }
+.invite-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.invite-row select, .invite-row input { background: var(--ink); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+.invite-row input { flex: 1 1 260px; min-width: 0; font-family: var(--f-data); font-size: 13px; }
+.invite-row .btn { padding: 9px 16px; font-size: 14px; }
+.invite-msg { min-height: 1.2em; font-size: 13px; color: var(--water); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .here-panel .here { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: 24px; }
 .game-row { align-items: stretch; }
 .daily-promo { background: rgba(255,95,162,.14); border: 1px dashed var(--rust); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--fg); }
@@ -371,6 +381,23 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <span class="chip live" id="hereCount">–</span>
         </div>
         <ul class="here" id="hereList"></ul>
+        <div class="invite">
+          <div class="invite-head"><b>Kutsu pelaajia</b><span>Kopioi linkki ja lähetä se kollegalle, niin hän pääsee suoraan mukaan.</span></div>
+          <div class="invite-row">
+            <label class="sr" for="inviteTo">Kutsu</label>
+            <select id="inviteTo">
+              <option value="">Pelisaliin</option>
+              <option value="#viemari-rally">Viemäri Rallyyn</option>
+              <option value="#snake">Snakeen</option>
+              <option value="#sanajahti">Sanajahtiin</option>
+              <option value="#paivan-ruudukko">Päivän ruudukkoon</option>
+            </select>
+            <input type="text" id="inviteLink" readonly aria-label="Kutsulinkki">
+            <button type="button" class="btn btn-go" id="inviteCopy">Kopioi linkki</button>
+            <button type="button" class="btn btn-ghost" id="inviteShare" hidden>Jaa</button>
+          </div>
+          <div class="invite-msg" id="inviteMsg" aria-live="polite"></div>
+        </div>
       </div>
     </section>
 
@@ -1440,11 +1467,31 @@ function renderPresence() {
   }
   if (list.length <= 1) {
     const li = document.createElement('li'); li.className = 'empty';
-    li.textContent = 'Muita ei ole vielä paikalla. Jaa linkki kollegoille, niin näette toisenne täällä.';
+    li.textContent = 'Muita ei ole vielä paikalla. Kutsu kollegoita alla olevalla linkillä, niin näette toisenne täällä.';
     ul.appendChild(li);
   }
 }
 setInterval(() => { if (!$('#lobby').hidden) renderPresence(); }, 15000);
+
+/* ================= Invite link ================= */
+function inviteUrl() { return location.origin + location.pathname + ($('#inviteTo').value || ''); }
+function inviteText() {
+  const to = $('#inviteTo').selectedOptions[0].textContent.toLowerCase();
+  return 'Tule pelaamaan Virra Arcadeen! Kutsu ' + to + ': ' + inviteUrl();
+}
+function updateInvite() { $('#inviteLink').value = inviteUrl(); $('#inviteMsg').textContent = ''; }
+$('#inviteTo').addEventListener('change', updateInvite);
+$('#inviteLink').addEventListener('focus', e => e.target.select());
+$('#inviteCopy').addEventListener('click', async () => {
+  const url = inviteUrl();
+  try { await navigator.clipboard.writeText(url); $('#inviteMsg').textContent = 'Linkki kopioitu leikepöydälle. Liitä se viestiin kollegalle.'; }
+  catch (e) { const i = $('#inviteLink'); i.focus(); i.select(); try { document.execCommand('copy'); $('#inviteMsg').textContent = 'Linkki kopioitu leikepöydälle.'; } catch (_) { $('#inviteMsg').textContent = 'Kopioi linkki käsin: se on valittuna kentässä.'; } }
+});
+if (navigator.share) {
+  $('#inviteShare').hidden = false;
+  $('#inviteShare').addEventListener('click', () => navigator.share({ title: 'Virra Arcade', text: inviteText(), url: inviteUrl() }).catch(() => {}));
+}
+updateInvite();
 
 /* ================= Lobby ================= */
 const thumbs = {};
