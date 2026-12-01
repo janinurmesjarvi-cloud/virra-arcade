@@ -208,6 +208,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .wj-timebar { width: 100%; max-width: 500px; height: 8px; background: rgba(255,255,255,.25); border-radius: 3px; overflow: hidden; }
 .wj-timebar i { display: block; height: 100%; width: 100%; background: #fff36b; transform-origin: left; }
 .wj-word { min-height: 44px; font-family: var(--f-display); font-size: 30px; letter-spacing: .08em; color: var(--hazard); text-align: center; }
+.wj-code { font-family: var(--f-data); font-size: 12px; letter-spacing: .08em; color: rgba(255,255,255,.85); }
 .wj-word { display: flex; justify-content: center; align-items: center; }
 .wj-word .pill { display: inline-block; background: var(--hazard); color: var(--ink); border-radius: 10px; padding: 4px 16px 2px; box-shadow: 0 4px 14px rgba(242,182,50,.25); }
 .wj-word .pill em { font-style: normal; font-family: var(--f-data); font-size: 14px; letter-spacing: 0; margin-left: 10px; opacity: .7; }
@@ -685,6 +686,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
           <div class="wj-score"><span id="wjScore">0</span> p</div>
         </div>
         <div class="wj-timebar"><i id="wjTimeFill"></i></div>
+        <div class="wj-code" id="wjCode" hidden></div>
         <div class="wj-word" id="wjWord" aria-live="polite">&nbsp;</div>
         <div class="wj-gridbox" id="wjGridBox">
           <div class="wj-grid" id="wjGrid"></div>
@@ -716,7 +718,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       <p class="sub">Etsi sanoja · 3 minuuttia</p>
       <div class="field"><span class="lbl">Pelaaja</span>
         <div class="who"><b class="whoName"></b> <button type="button" class="linkbtn" data-rename>Asetukset</button></div></div>
-      <div class="field"><span class="lbl">Ruudukko</span>
+      <div class="field"><span class="lbl">Ruudukon koko vapaassa pelissä</span>
         <div class="seg">
           <input type="radio" name="wjSize" id="wjSize4" value="4"><label for="wjSize4">4 × 4</label>
           <input type="radio" name="wjSize" id="wjSize5" value="5" checked><label for="wjSize5">5 × 5</label>
@@ -725,6 +727,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         <div>Vedä sormella tai hiirellä kirjaimesta toiseen. Myös vinottain vierekkäiset kirjaimet käyvät, mutta samaa ruutua ei voi käyttää kahdesti samassa sanassa.</div>
         <div>Vain perusmuodot kelpaavat (talo, juosta). Pisteet: 3 kirj. 1 · 4 kirj. 2 · 5 kirj. 4 · 6 kirj. 7 · 7 kirj. 11 · 8 kirj. 16 · 9 kirj. 22 · 10+ kirj. 30.</div>
         <div>Moninpelissä sana, jonka vain sinä löysit, antaa pisteet tuplana.</div>
+        <div>Päivän ruudukko on aina 5 × 5 ja kaikille sama. Kokovalinta koskee vain vapaata peliä.</div>
       </div>
       <div class="err" id="wjLoadErr" hidden>Sanaston lataus epäonnistui. Päivitä sivu ja yritä uudelleen.</div>
       <div class="actions">
@@ -1612,7 +1615,23 @@ function buildLobbyTracks() {
 let boardTrack = () => (document.querySelector('input[name=boardTrack]:checked') || { value: TRACKS[0].id }).value;
 let rallyUnsub = null, snakeUnsub = null, rallyRows = [], snakeRows = [];
 function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); subscribeWordsBoard(); subscribeDailyBoard(); }
-const helsinkiDate = t => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date(t));
+// Helsinki calendar date as YYYY-MM-DD, independent of the browser's language data
+// (formatting with a locale the browser lacks silently falls back to the device locale, e.g. "1.12.2026").
+function helsinkiDate(t) {
+  try {
+    const p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit', numberingSystem: 'latn' })
+      .formatToParts(new Date(t)).forEach(x => { p[x.type] = x.value; });
+    const y = +p.year, m = +p.month, d = +p.day;
+    if (y > 2000 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  } catch (e) {}
+  // fallback without time zone data: Finnish time is UTC+2, or UTC+3 from the last Sunday of March to the last Sunday of October
+  const u = new Date(t), yr = u.getUTCFullYear();
+  const lastSun = mo => { const x = new Date(Date.UTC(yr, mo + 1, 0, 1)); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x.getTime(); };
+  const off = t >= lastSun(2) && t < lastSun(9) ? 3 : 2;
+  return new Date(t + off * 3600000).toISOString().slice(0, 10);
+}
+const gridCode = g => { let h = 2166136261; for (const c of g) { h = Math.imul(h ^ c.charCodeAt(0), 16777619); } return (h >>> 0).toString(36).toUpperCase().slice(-4).padStart(4, '0'); };
 const todayKey = () => helsinkiDate(netReady && Net.serverNow ? Net.serverNow() : Date.now());
 const fiDate = d => { const [y, m, dd] = d.split('-'); return +dd + '.' + +m + '.' + y; };
 let dailyUnsub = null, dailyAllData = {}, dailyDay = '', dailyTab = 'today', pastIdx = -1;
@@ -2937,6 +2956,7 @@ const wjUp = e => { if (e.pointerId !== wjPid) return; wjPid = null; if (wjSel.l
 $('#wjGridBox').addEventListener('contextmenu', e => e.preventDefault());
 
 function wjBegin(o) {
+  setTimeout(() => { $('#wjCode').hidden = o.mode !== 'daily'; if (o.mode === 'daily') $('#wjCode').textContent = 'Päivän ruudukko ' + fiDate(o.date) + ' · tunnus ' + gridCode(o.grid); }, 0);
   track(o.mode === 'daily' ? 'plays/daily' : 'plays/words');
   ambStart();
   wr = wjMakeRound(o);
@@ -3060,7 +3080,7 @@ function wjResults() {
     allBox.appendChild(ul);
   });
   $('#wjAgain').textContent = wr.mode === 'mp' ? 'Takaisin kierrosaulaan' : wr.mode === 'daily' ? 'Pelaa vapaa kierros' : 'Uusi kierros';
-  if (wr.mode === 'daily') { $('#wjResTitle').textContent = 'Päivän ruudukko ' + fiDate(wr.date); $('#wjResSum').textContent += saving() ? ' · tulos päivän tulostaulukossa' : ' · tulosta ei tallennettu'; }
+  if (wr.mode === 'daily') { $('#wjResTitle').textContent = 'Päivän ruudukko ' + fiDate(wr.date) + ' · tunnus ' + gridCode(wr.grid); $('#wjResSum').textContent += saving() ? ' · tulos päivän tulostaulukossa' : ' · tulosta ei tallennettu'; }
   $('#wjResults').hidden = false;
   if (wr.mode === 'mp') setWhere('words-lobby');
 }
