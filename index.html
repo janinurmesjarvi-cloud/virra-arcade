@@ -982,6 +982,13 @@ function saveDB(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch
 let DB = loadDB();
 DB.players = DB.players || {};
 DB.prefs = DB.prefs || {};
+// Records reset: bump this date to clear every device's own records (names and settings are kept).
+const RESET_EPOCH = '2026-12-01';
+if (DB.prefs.resetEpoch !== RESET_EPOCH) {
+  DB.players = {}; DB.prefs.resetEpoch = RESET_EPOCH;
+  try { localStorage.removeItem('virra-daily'); } catch (e) {}
+  saveDB(DB);
+}
 for (const p of Object.values(DB.players)) {
   if (!p.tracks) { p.tracks = {}; if (p.bestLap != null) p.tracks.hervanta = { bestLap: p.bestLap, bestRace: p.bestRace || {}, wins: p.wins || 0, races: p.races || 0 }; }
   delete p.bestLap; delete p.bestRace; delete p.wins; delete p.races;
