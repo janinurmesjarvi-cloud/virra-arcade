@@ -151,6 +151,49 @@
         ".write": "auth != null",
         ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
       }
+    },
+    "ships": {
+      "board": {
+        ".read": true,
+        "$player": {
+          ".write": "auth != null && newData.exists()",
+          ".validate": "newData.hasChildren(['name', 'wins', 'games'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+          },
+          "wins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() <= data.val() + 1)"
+          },
+          "games": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "best": {
+            ".validate": "newData.isNumber() && newData.val() >= 17 && newData.val() <= 100"
+          },
+          "updated": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "rooms": {
+        "$room": {
+          ".read": "auth != null",
+          "players": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid"
+            }
+          }
+        }
+      },
+      "matches": {
+        "$mid": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
     }
   }
 }

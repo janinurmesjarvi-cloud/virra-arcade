@@ -226,7 +226,8 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .wj-grid { z-index: 1; }
 .wj-cd { z-index: 2; }
 .sn-top .btn { white-space: nowrap; }
-@media (max-width: 420px) { .sn-title { font-size: 18px; } .sn-top .btn { padding: 8px 10px; font-size: 13px; } }
+@media (max-width: 420px) { .sn-title { font-size: 16px; } .sn-top { gap: 8px; } .sn-top .btn { padding: 8px 10px; font-size: 13px; } .sn-top .iconbtn { width: 36px; height: 36px; } }
+.sn-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 .wj-path polyline { fill: none; stroke: #fff36b; stroke-width: .22; stroke-linecap: round; stroke-linejoin: round; }
 .wj-cd { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-display); font-size: clamp(60px, 18vw, 140px); color: var(--hazard); text-shadow: 0 4px 0 #000; pointer-events: none; }
 .wj-side { display: grid; gap: 12px; min-width: 0; }
@@ -257,6 +258,74 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
 .wj-missed summary { cursor: pointer; color: var(--water); font-size: 14px; }
 .wj-missed h4 { margin: 12px 0 4px; font-size: 12px; font-family: var(--f-data); letter-spacing: .1em; color: var(--muted); font-weight: 500; text-transform: uppercase; }
 #words .overlay { padding-top: calc(70px + env(safe-area-inset-top, 0px)); }
+
+/* ---------- Laivanupotus ---------- */
+#ships { position: fixed; inset: 0; overflow: auto; background: radial-gradient(circle at 2px 2px, rgba(255,255,255,.07) 1.5px, transparent 0) 0 0 / 26px 26px, radial-gradient(ellipse 60% 50% at 80% 0%, rgba(63,226,255,.22), transparent 70%), var(--ink); }
+.sh-wrap { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+  padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#ships .sn-top { max-width: none; }
+.sh-status { justify-self: center; background: var(--slab); border: 2px solid var(--line); border-radius: 12px; padding: 8px 18px; text-align: center; }
+.sh-status b { font-family: var(--f-display); font-weight: 400; font-size: 20px; display: block; }
+.sh-status small { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sh-status.me { background: var(--hazard); border-color: var(--hazard); color: #241a5c; box-shadow: 0 5px 0 #c99a12; }
+.sh-status.me small { color: #241a5c; }
+.sh-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+.sh-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+@media (max-width: 1100px) { .sh-main { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .sh-boards { grid-template-columns: minmax(0, 1fr); } #shEnemyBox { order: -1; } }
+.sh-board { background: var(--slab); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px 14px; min-width: 0; }
+.sh-board.enemy { border-color: var(--rust); box-shadow: 0 0 0 4px rgba(255,95,162,.15); }
+.sh-board .bh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.sh-board .bh b { font-family: var(--f-display); font-weight: 400; font-size: 17px; }
+.sh-board .bh span { font-size: 13px; color: var(--muted); }
+@media (max-width: 520px) { .sh-grid { gap: 2px !important; grid-template-columns: 14px repeat(10, minmax(0, 1fr)) !important; } .sh-board { padding: 10px 8px 12px; } .sh-board .bh b { font-size: 15px; } }
+.sh-grid { display: grid; grid-template-columns: 20px repeat(10, minmax(0, 1fr)); grid-template-rows: 18px repeat(10, minmax(0, 1fr)); gap: 3px; aspect-ratio: 1.05; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.sh-grid .lab { font-family: var(--f-data); font-size: 11px; color: #8f86d6; display: grid; place-items: center; }
+.sh-grid .c, .sh-mini .c { border-radius: 5px; background: linear-gradient(160deg, #1f6fb8, #1a5a99); position: relative; }
+.sh-grid .c.w2, .sh-mini .c.w2 { background: linear-gradient(160deg, #2279c6, #1c62a6); }
+.sh-grid .c.tgt { cursor: crosshair; }
+.sh-grid .c.tgt:hover { box-shadow: inset 0 0 0 2px rgba(255,210,63,.6); }
+.sh-grid .c.aim { outline: 3px solid var(--hazard); outline-offset: -1px; box-shadow: 0 0 14px 3px rgba(255,210,63,.6); z-index: 3; }
+.shipov { position: relative; z-index: 1; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+.shipov svg { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
+.shipov.ghost { opacity: .6; } .shipov.ghost.bad { opacity: .45; filter: drop-shadow(0 0 4px #ff3355) saturate(0); }
+.mk { position: relative; z-index: 2; pointer-events: none; display: grid; place-items: center; }
+.mk.miss::after { content: ""; width: 32%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.8); box-shadow: 0 0 0 4px rgba(255,255,255,.18); }
+.mk.clear::after { content: ""; width: 18%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.28); }
+.mk.hit { background: radial-gradient(circle, rgba(255,240,170,.95) 0 14%, rgba(255,140,30,.9) 30%, rgba(220,40,40,.55) 52%, transparent 70%); }
+.mk.hit::after { content: "✕"; font-weight: 700; color: #fff; font-size: 15px; text-shadow: 0 0 4px #000; }
+.mk.sunk::after { content: "✕"; color: #ffb3c0; font-size: 14px; font-weight: 700; text-shadow: 0 0 4px #000; }
+.sh-board .fleet { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sh-board .fl { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); background: rgba(255,255,255,.05); border: 1px solid transparent; border-radius: 999px; padding: 3px 10px 3px 6px; font-family: var(--f-body); }
+.sh-board button.fl { cursor: pointer; color: var(--fg); }
+.sh-board .fl.sel { border-color: var(--hazard); background: rgba(255,210,63,.15); }
+.sh-board .fl.placed { color: var(--muted); }
+.sh-board .fl.down { text-decoration: line-through; opacity: .6; }
+.sh-board .fl svg { display: block; }
+#shOwnBox.placing .c { cursor: pointer; }
+.sh-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.sh-side > div { display: grid; gap: 12px; }
+.sh-card { background: var(--slab); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; }
+.sh-card h3 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 15px; color: var(--hazard); }
+.sh-card .note, #shHarborOv .note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.btn.small { padding: 7px 12px; font-size: 13px; }
+.sh-card .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; gap: 6px; }
+.sh-card .vs b { font-size: 17px; display: block; } .sh-card .vs small { color: var(--muted); font-size: 12px; }
+.sh-card .vs .x { font-family: var(--f-display); color: var(--rust); font-size: 20px; }
+.sh-card .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; }
+.sh-card .log li { display: flex; gap: 8px; } .sh-card .log li span { font-family: var(--f-data); color: #8f86d6; flex: none; }
+.sh-card .log .hitTxt { color: #ff9a5c; font-weight: 700; } .sh-card .log .sunkTxt { color: var(--rust); font-weight: 700; }
+.sh-card .emo { display: flex; gap: 6px; flex-wrap: wrap; }
+.sh-card .emo button { font-size: 20px; background: rgba(255,255,255,.08); border: 0; border-radius: 10px; padding: 4px 8px; cursor: pointer; }
+.emoshow { border-left: 0 !important; padding-left: 0 !important; min-height: 1.4em; font-size: 15px !important; color: var(--fg) !important; }
+.emoshow.pop { animation: emopop .5s ease-out; }
+@keyframes emopop { from { transform: scale(1.4); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .emoshow.pop { animation: none; } }
+.incoming { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; background: rgba(255,210,63,.14); border: 1px solid var(--hazard); border-radius: 10px; padding: 8px 10px; }
+.sh-harbor li .btn { padding: 6px 12px; }
+.ships-card .sh-mini { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr); gap: 3px; padding: 18px 60px; aspect-ratio: 3 / 2; background: #142a5c; border-bottom: 1px solid var(--line); }
+.ships-card { border-top: 6px solid #8f7bff; } .ships-card .eyebrow { color: #a99bff; }
 
 /* ---------- statistics ---------- */
 #statsView { position: fixed; inset: 0; overflow: auto; background: radial-gradient(circle at 2px 2px, rgba(255,255,255,.06) 1.5px, transparent 0) 0 0 / 26px 26px, var(--ink); }
@@ -421,6 +490,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
               <option value="#snake">Snakeen</option>
               <option value="#sanajahti">Sanajahtiin</option>
               <option value="#paivan-ruudukko">Päivän ruudukkoon</option>
+              <option value="#laivanupotus">Laivanupotukseen</option>
             </select>
             <input type="text" id="inviteLink" readonly aria-label="Kutsulinkki">
             <button type="button" class="btn btn-go" id="inviteCopy">Kopioi linkki</button>
@@ -565,13 +635,39 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       </div>
     </div>
 
+    <div class="grid game-row">
+      <article class="panel ships-card">
+        <div class="sh-mini" id="shPreview" role="img" aria-label="Laivanupotuksen meri sotalaivoineen"></div>
+        <div class="panel-body">
+          <div class="eyebrow">Peli 04 · Kaksinpeli</div>
+          <h2>Laivanupotus</h2>
+          <p style="margin:0;color:var(--muted)">Klassinen meritaistelu kahdelle. Asettele viisi sotalaivaa, haasta kollega satamassa ja ammu vuorotellen vastustajan mereen. Osumasta saa ampua uudelleen. Harjoittelemaan pääsee myös konetta vastaan.</p>
+          <div class="meta"><span class="chip">2 pelaajaa</span><span class="chip">10 × 10</span><span class="chip">Harjoitus konetta vastaan</span></div>
+          <div><a class="btn btn-go" href="#laivanupotus" id="shPlayBtn">Pelaa ▸</a></div>
+        </div>
+      </article>
+
+      <section class="panel board" aria-labelledby="shipsTitle">
+        <div class="panel-body">
+          <div class="board-head"><h2 id="shipsTitle">Tulostaulukko</h2><small>Laivanupotus</small></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Pelaaja</th><th class="num">Voitot</th><th class="num">Ottelut</th><th class="num">Tarkin voitto</th></tr></thead>
+              <tbody id="shipsBody"></tbody>
+            </table>
+          </div>
+          <div class="note" id="shipsNote">Yhdistetään tulostaulukkoon…</div>
+        </div>
+      </section>
+    </div>
+
     <section class="teaser" aria-labelledby="teaserTitle">
       <div class="teaser-cab" aria-hidden="true">
         <div class="t-led">042</div>
         <div class="t-btns"><i class="tb r"></i><i class="tb o"></i><i class="tb y"></i><i class="tb g"></i></div>
       </div>
       <div class="teaser-body">
-        <div class="eyebrow">Peli 04 · Tulossa pian</div>
+        <div class="eyebrow">Peli 05 · Tulossa pian</div>
         <h2 id="teaserTitle">Nopeustesti</h2>
         <p>Kuinka nopeat näpit sinulla on? Valot syttyvät yksi kerrallaan yhä kiihtyvään tahtiin, ja sinä painat ne samassa järjestyksessä. Yksi väärä painallus, ja peli on ohi.</p>
         <div class="meta"><span class="chip">4 nappia</span><span class="chip">Refleksit</span><span class="chip">Oma tulostaulukko</span></div>
@@ -622,6 +718,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
         <label class="switch"><input type="checkbox" id="setMusRally"><span>Viemäri Rally</span></label>
         <label class="switch"><input type="checkbox" id="setMusSnake"><span>Snake</span></label>
         <label class="switch"><input type="checkbox" id="setMusWords"><span>Sanajahti</span></label>
+        <label class="switch"><input type="checkbox" id="setMusShips"><span>Laivanupotus</span></label>
         <label class="range" for="setVol">Musiikin äänenvoimakkuus <input type="range" id="setVol" min="0" max="100" step="5"></label>
       </fieldset>
       <label class="switch"><input type="checkbox" id="setSfx"><span>Äänitehosteet</span></label>
@@ -662,10 +759,104 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
     </div>
     <section class="st-card st-wide"><h2>Tulostaulukoista, koko ajalta</h2><p class="st-note">Vain pelaajat, jotka tallentavat tuloksensa.</p><dl class="st-kv" id="stAllTime"></dl></section>
     <details class="st-card st-wide"><summary>Näytä päiväkohtaiset luvut taulukkona</summary>
-      <div class="table-wrap"><table><thead><tr><th>Päivä</th><th class="num">Kävijät</th><th class="num">Ralli</th><th class="num">Snake</th><th class="num">Sanajahti</th><th class="num">Päivän r.</th><th class="num">Huippu</th></tr></thead><tbody id="stRaw"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Päivä</th><th class="num">Kävijät</th><th class="num">Ralli</th><th class="num">Snake</th><th class="num">Sanajahti</th><th class="num">Päivän r.</th><th class="num">Laivat</th><th class="num">Huippu</th></tr></thead><tbody id="stRaw"></tbody></table></div>
     </details>
   </div>
   <div class="st-tip" id="stTip" hidden></div>
+</div>
+
+<!-- =============== LAIVANUPOTUS =============== -->
+<div id="ships" hidden>
+  <div class="sh-wrap">
+    <header class="sn-top">
+      <a class="btn btn-ghost" href="#">← Pelisali</a>
+      <div class="sn-title">Laivanupotus</div>
+      <div class="sn-btns">
+        <button class="iconbtn" id="shMusic" aria-pressed="false" title="Musiikki päälle/pois" aria-label="Musiikki">♪</button>
+        <button class="iconbtn" id="shMute" title="Äänitehosteet päälle/pois" aria-label="Äänitehosteet päälle tai pois">🔊</button>
+      </div>
+    </header>
+    <div class="sh-status" id="shStatus" hidden></div>
+    <div class="sh-main">
+      <div class="sh-boards" id="shBoards" hidden>
+        <section class="sh-board" id="shOwnBox">
+          <div class="bh"><b>Oma laivasto</b><span id="shOwnNote"></span></div>
+          <div class="sh-grid" id="shOwn"></div>
+          <div class="fleet" id="shOwnFleet"></div>
+        </section>
+        <section class="sh-board enemy" id="shEnemyBox">
+          <div class="bh"><b>Vastustajan meri</b><span id="shEnemyNote"></span></div>
+          <div class="sh-grid" id="shEnemy"></div>
+          <div class="fleet" id="shEnemyFleet"></div>
+        </section>
+      </div>
+      <aside class="sh-side" id="shSide" hidden>
+        <section class="sh-card" id="shPlaceCard">
+          <h3>Asettele laivat</h3>
+          <p class="note">Valitse laiva listasta, osoita paikka omalla merelläsi ja napauta. Laivat eivät saa koskea toisiinsa, eivät edes kulmittain.</p>
+          <div class="actions">
+            <button type="button" class="btn btn-ghost small" id="shRotate">Käännä (R)</button>
+            <button type="button" class="btn btn-ghost small" id="shRandom">Arvo sijoitus</button>
+            <button type="button" class="btn btn-ghost small" id="shClear">Tyhjennä</button>
+          </div>
+          <button type="button" class="btn btn-go" id="shReady" disabled>Valmis, taisteluun!</button>
+        </section>
+        <div id="shBattleCards">
+          <section class="sh-card">
+            <h3>Ottelu</h3>
+            <div class="vs"><div><b id="shVsMe"></b><small id="shVsMeN"></small></div><div class="x">VS</div><div><b id="shVsOpp"></b><small id="shVsOppN"></small></div></div>
+          </section>
+          <section class="sh-card"><h3>Tapahtumat</h3><ul class="log" id="shLog"></ul></section>
+          <section class="sh-card"><h3>Pikaviestit</h3>
+            <div class="emo" id="shEmos"><button type="button">😂</button><button type="button">😱</button><button type="button">🔥</button><button type="button">🎯</button><button type="button">🫡</button></div>
+            <p class="note emoshow" id="shEmoShow"></p>
+          </section>
+        </div>
+        <button type="button" class="btn btn-ghost" id="shLeave">Luovuta ja poistu</button>
+      </aside>
+    </div>
+  </div>
+
+  <div class="overlay" id="shMenu">
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2>Laivanupotus</h2>
+      <p class="sub">Kaksinpeli · meritaistelu</p>
+      <div class="field"><span class="lbl">Pelaaja</span>
+        <div class="who"><b class="whoName"></b> <button type="button" class="linkbtn" data-rename>Asetukset</button></div></div>
+      <div class="keys">
+        <div>Asettele viisi sotalaivaa omalle merellesi ja ammu vuorotellen vastustajan mereen. Osumasta saat ampua uudelleen. Vuoroa on 20 sekuntia.</div>
+        <div>Ensimmäinen, joka upottaa vastustajan koko laivaston, voittaa.</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-go" id="shMpBtn">Satamaan (kaksinpeli)</button>
+        <button class="btn btn-ghost" id="shAiBtn">Harjoittele konetta vastaan</button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="overlay" id="shHarborOv" hidden>
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2>Satama</h2>
+      <p class="sub">Haasta joku meritaisteluun</p>
+      <div id="shIncoming" hidden></div>
+      <ul class="plist sh-harbor" id="shHarborList"></ul>
+      <div class="status" id="shHarborMsg" aria-live="polite"></div>
+      <p class="note">Kutsu kollega pelisalin Paikalla nyt -osion linkillä (valitse "Laivanupotukseen"). Kun hän saapuu satamaan, näet hänet tässä.</p>
+      <div class="actions"><button class="btn btn-ghost" id="shHarborBack">Takaisin</button></div>
+    </div></div>
+  </div>
+
+  <div class="overlay" id="shEnd" hidden>
+    <div class="card"><div class="hazard-band"></div><div class="card-body">
+      <h2 id="shEndTitle"></h2>
+      <div class="pb" id="shEndInfo"></div>
+      <div class="actions">
+        <button class="btn btn-go" id="shAgain">Takaisin satamaan</button>
+        <button class="btn btn-ghost" id="shToMenu">Valikko</button>
+        <a class="btn btn-ghost" href="#">Pelisali</a>
+      </div>
+    </div></div>
+  </div>
 </div>
 
 <!-- =============== SANAJAHTI =============== -->
@@ -1338,6 +1529,15 @@ function FirebaseNet(cfg) {
   self.bump = (date, path, by) => db.ref('stats/' + date + '/' + path).transaction(v => (v || 0) + by).catch(() => {});
   self.peak = (date, n) => db.ref('stats/' + date + '/peak').transaction(v => Math.max(v || 0, n)).catch(() => {});
   self.watchPath = (path, cb) => { const r = db.ref(path), h = s => cb(s.val() || {}); r.on('value', h, () => cb({})); return () => r.off('value', h); };
+  self.setPath = (p, v) => db.ref(p).set(v).catch(e => console.warn(p, e));
+  self.updatePath = (p, o) => db.ref(p).update(o).catch(e => console.warn(p, e));
+  self.pushPath = (p, v) => db.ref(p).push(v).catch(e => console.warn(p, e));
+  self.submitShips = (name, res) => db.ref('ships/board/' + nameKey(name)).transaction(cur => {
+    cur = cur || { name, wins: 0, games: 0 };
+    cur.name = name; cur.games = (cur.games || 0) + 1;
+    if (res.won) { cur.wins = (cur.wins || 0) + 1; if (!cur.best || res.shots < cur.best) cur.best = res.shots; }
+    cur.updated = self.serverNow(); return cur;
+  }).catch(e => console.warn('tulos', e));
   self.leaveRoom = () => {
     clearInterval(hb);
     if (roomRef) { roomRef.off(); meRef.onDisconnect().cancel(); meRef.remove(); }
@@ -1408,6 +1608,7 @@ function LocalNet() {
   if (bc) bc.onmessage = e => {
     const m = e.data || {};
     if (m.type === 'board') { boardCbs.forEach(f => f()); return; }
+    if (m.type === 'tree') { treeCache = m.tree; boardCbs.forEach(f => f()); return; }
     if (!track || m.track !== track) return;
     if (m.type === 'me') room.players[m.uid] = m.me;
     else if (m.type === 'leave') delete room.players[m.uid];
@@ -1424,6 +1625,21 @@ function LocalNet() {
   self.serverNow = () => Date.now();
   self.watchBoard = (tid, f) => { const run = () => f(localBoardRows(tid)); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
   self.submitResult = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
+  let treeCache = null;   // cross-tab localStorage lags behind BroadcastChannel, so the tree travels with the message
+  const treeAll = () => { if (treeCache) return JSON.parse(JSON.stringify(treeCache)); try { return JSON.parse(localStorage.getItem('virra-tree')) || {}; } catch (e) { return {}; } };
+  const treeEdit = (path, fn) => {
+    const t = treeAll(), ks = path.split('/'); let o = t;
+    ks.slice(0, -1).forEach(k => { o = o[k] = (o[k] && typeof o[k] === 'object') ? o[k] : {}; });
+    fn(o, ks[ks.length - 1]);
+    treeCache = t; try { localStorage.setItem('virra-tree', JSON.stringify(t)); } catch (e) {}
+    post({ type: 'tree', tree: t }); boardCbs.forEach(f => f());
+  };
+  let pushN = 0;
+  self.setPath = async (p, v) => treeEdit(p, (o, k) => { o[k] = v; });
+  self.updatePath = async (p, v) => treeEdit(p, (o, k) => { o[k] = Object.assign((o[k] && typeof o[k] === 'object') ? o[k] : {}, v); });
+  self.pushPath = async (p, v) => { const key = 'k' + Date.now().toString(36).padStart(9, '0') + (pushN++ % 1296).toString(36).padStart(2, '0') + Math.random().toString(36).slice(2, 4); treeEdit(p, (o, k) => { o[k] = (o[k] && typeof o[k] === 'object') ? o[k] : {}; o[k][key] = v; }); };
+  self.submitShips = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
+  self.treeGet = path => path.split('/').reduce((o, k) => (o && o[k] !== undefined ? o[k] : null), treeAll());
   self.watchScores = (game, f) => { const run = () => f(localScoreRows(game)); boardCbs.add(run); run(); return () => boardCbs.delete(run); };
   self.submitScore = async () => { post({ type: 'board' }); boardCbs.forEach(f => f()); };
   self.joinRoom = (tid, m, f) => {
@@ -1443,6 +1659,7 @@ function LocalNet() {
     const run = () => {
       if (path === 'stats') return f(statsAll());
       if (path === 'words/daily') return f(dailyAll());
+      if (path.startsWith('ships/')) return f(self.treeGet(path) || {});
       const d = loadDB(), out = {};
       for (const [k, p] of Object.entries(d.players || {})) {
         if (path === 'rally/board') for (const [t, r] of Object.entries(p.tracks || {})) (out[t] = out[t] || {})[k] = Object.assign({ name: p.name }, r);
@@ -1532,6 +1749,10 @@ function whereText(p) {
     case 'words-lobby': return ['Sanajahti · kierrosaulassa', ''];
     case 'words-play': return ['Pelaa Sanajahtia', 'race'];
     case 'words-solo': return ['Pelaa Sanajahtia yksin', ''];
+    case 'ships-menu': return ['Laivanupotus · valikossa', ''];
+    case 'ships-harbor': return ['Laivanupotus · satamassa', ''];
+    case 'ships-play': return ['Pelaa Laivanupotusta', 'race'];
+    case 'ships-ai': return ['Laivanupotus · konetta vastaan', ''];
     case 'words-daily': return ['Pelaa päivän ruudukkoa', 'race'];
     default: return ['Pelisalissa', ''];
   }
@@ -1614,7 +1835,21 @@ function buildLobbyTracks() {
 }
 let boardTrack = () => (document.querySelector('input[name=boardTrack]:checked') || { value: TRACKS[0].id }).value;
 let rallyUnsub = null, snakeUnsub = null, rallyRows = [], snakeRows = [];
-function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); subscribeWordsBoard(); subscribeDailyBoard(); }
+function subscribeBoard() { subscribeRallyBoard(); subscribeSnakeBoard(); subscribeWordsBoard(); subscribeDailyBoard(); subscribeShipsBoard(); }
+let shipsUnsub = null, shipsRows = [];
+function subscribeShipsBoard() {
+  if (shipsUnsub) { shipsUnsub(); shipsUnsub = null; }
+  shipsRows = [];
+  if (netReady) shipsUnsub = Net.watchScores('ships', rows => { shipsRows = rows; renderShipsBoard(); });
+  renderShipsBoard();
+}
+function renderShipsBoard() {
+  boardNote('#shipsNote', 'Kaksinpelien voitot. Tarkin voitto on vähiten laukauksia vaatinut voitto. Harjoitukset konetta vastaan eivät tule taulukkoon.');
+  const rows = shipsRows.filter(p => p && p.name && (p.games || p.wins)).sort((a, b) => (b.wins || 0) - (a.wins || 0) || (a.best || 999) - (b.best || 999)).slice(0, 10);
+  fillBoard('#shipsBody', rows, (p, i) => [[String(i + 1), 'rank'], [p.name, 'name'], [String(p.wins || 0), 'num'], [String(p.games || 0), 'num'], [p.best ? p.best + ' lauk.' : '–', 'num']],
+    'Ei vielä otteluita. Haasta kollega satamassa, niin voittajat nousevat tänne.');
+  const h = $('#shipsBody').closest('table').querySelector('thead tr'); if (h && h.children.length !== 5) return;
+}
 // Helsinki calendar date as YYYY-MM-DD, independent of the browser's language data
 // (formatting with a locale the browser lacks silently falls back to the device locale, e.g. "1.12.2026").
 function helsinkiDate(t) {
@@ -3275,7 +3510,8 @@ const ST_SERIES = [
   { key: 'rally', label: 'Viemäri Rally', color: '#2aa9d8' },
   { key: 'snake', label: 'Snake', color: '#4fae3c' },
   { key: 'words', label: 'Sanajahti', color: '#e0518b' },
-  { key: 'daily', label: 'Päivän ruudukko', color: '#c48f00' }
+  { key: 'daily', label: 'Päivän ruudukko', color: '#c48f00' },
+  { key: 'ships', label: 'Laivanupotus', color: '#8f7bff' }
 ];
 const WEEKDAYS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
 let stData = { stats: {}, rally: {}, snake: {}, words: {}, daily: {} }, stUnsubs = [], stRange = 7;
@@ -3336,7 +3572,8 @@ function renderStats() {
     ['Rallin moninpelikisat', fmtN(mpRally) + (mpRally ? ' · keskimäärin ' + (sum('mp/rallyRacers') / mpRally).toFixed(1) + ' kuljettajaa' : '')],
     ['Snake: pelit', fmtN(sum('snake/games')) + (sum('snake/games') ? ' · keskitulos ' + (sum('snake/scoreSum') / sum('snake/games')).toFixed(1) + ' p' : '')],
     ['Sanajahdin moninpelikierrokset', fmtN(mpWords) + (mpWords ? ' · keskimäärin ' + (sum('mp/wordsPlayers') / mpWords).toFixed(1) + ' pelaajaa' : '')],
-    ['Päivän ruudukko: pelikerrat', fmtN(sum('plays/daily'))]
+    ['Päivän ruudukko: pelikerrat', fmtN(sum('plays/daily'))],
+    ['Laivanupotus: ottelut', fmtN(sum('plays/ships'))]
   ];
   fillKV('#stDetails', rows);
   // all-time from leaderboards (only players who save results)
@@ -3447,7 +3684,7 @@ function openSettings() {
   $('#setName').value = DB.prefs.name || ''; $('#setErr').hidden = true; $('#setNote').hidden = true;
   $('#setSave').checked = saving();
   $('#setMusLobby').checked = !!DB.prefs.lobbyMusic; $('#setMusRally').checked = !!DB.prefs.rallyMusic;
-  $('#setMusSnake').checked = !!DB.prefs.music; $('#setMusWords').checked = !!DB.prefs.wjMusic;
+  $('#setMusSnake').checked = !!DB.prefs.music; $('#setMusWords').checked = !!DB.prefs.wjMusic; $('#setMusShips').checked = !!DB.prefs.shipsMusic;
   $('#setVol').value = Math.round(musicVol() * 100); $('#setSfx').checked = !muted;
   $('#setModal').dataset.vol = String(musicVol());
   $('#setModal').hidden = false; setTimeout(() => $('#setName').focus(), 30);
@@ -3462,11 +3699,12 @@ $('#setForm').addEventListener('submit', e => {
   if (!name) name = guestName();
   DB.prefs.name = name; DB.prefs.save = save;
   DB.prefs.lobbyMusic = $('#setMusLobby').checked; DB.prefs.rallyMusic = $('#setMusRally').checked;
-  DB.prefs.music = $('#setMusSnake').checked; DB.prefs.wjMusic = $('#setMusWords').checked;
+  DB.prefs.music = $('#setMusSnake').checked; DB.prefs.wjMusic = $('#setMusWords').checked; DB.prefs.shipsMusic = $('#setMusShips').checked;
   DB.prefs.musicVol = +$('#setVol').value / 100;
   saveDB(DB);
   setMuted(!$('#setSfx').checked);
-  $('#snMute').textContent = $('#wjMute').textContent = muted ? '🔇' : '🔊';
+  $('#snMute').textContent = $('#wjMute').textContent = $('#shMute').textContent = muted ? '🔇' : '🔊';
+  shipsMusicSync();
   MUS.on = !!DB.prefs.music; $('#snMusic').setAttribute('aria-pressed', String(MUS.on)); if (!MUS.on) musStop(); else musStart();
   AMB.on = !!DB.prefs.wjMusic; $('#wjMusic').setAttribute('aria-pressed', String(AMB.on)); if (!AMB.on) ambStop(); else ambStart();
   rallyMusicSync(); lobbyMusicSync(); applyMusicVol();
@@ -3558,7 +3796,7 @@ const WORDS_SONG = makeSong({ bpm: 108, vol: 0.55, play(step, t, d, a) {
 } });
 window.__songs = () => ({ lobby: LOBBY_SONG.playing(), rally: RALLY_SONG.playing(), words: WORDS_SONG.playing(), snake: !!MUS.timer });
 function applyMusicVol() {
-  [LOBBY_SONG, RALLY_SONG, WORDS_SONG].forEach(x => x.setVol());
+  [LOBBY_SONG, RALLY_SONG, WORDS_SONG, SHIPS_SONG].forEach(x => x.setVol());
   if (MUS.out && AC) MUS.out.gain.setTargetAtTime(0.55 * musicVol(), AC.currentTime, 0.1);
 }
 function rallyMusicSync() { if (DB.prefs.rallyMusic && !$('#game').hidden) RALLY_SONG.start(); else RALLY_SONG.stop(); $('#rallyMusic').setAttribute('aria-pressed', String(!!DB.prefs.rallyMusic)); }
@@ -3571,28 +3809,513 @@ document.addEventListener('pointerdown', () => {
   if (DB.prefs.rallyMusic && !$('#game').hidden && !RALLY_SONG.playing()) rallyMusicSync();
 }, true);
 
+/* ================= Laivanupotus ================= */
+// Ships never leave the owner's device: the defender's client answers each shot (miss / hit / sunk).
+const SH_FLEET = [['carrier', 'Lentotukialus', 5], ['battleship', 'Taistelulaiva', 4], ['cruiser', 'Risteilijä', 3], ['submarine', 'Sukellusvene', 3], ['destroyer', 'Hävittäjä', 2]];
+const SH_ROWS = 'ABCDEFGHIJ', SH_TURN_MS = 20000, SH_ROOM = 'ships/rooms/harbor';
+const shName = i => SH_ROWS[(i / 10) | 0] + (i % 10 + 1);
+function shNbrs(i, diag) {
+  const x = i % 10, y = (i / 10) | 0, out = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if ((!dx && !dy) || (!diag && dx && dy)) continue;
+    const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < 10 && ny < 10) out.push(ny * 10 + nx);
+  }
+  return out;
+}
+function shCellsFor(start, len, vertical) {
+  const x = start % 10, y = (start / 10) | 0;
+  if (vertical ? y + len > 10 : x + len > 10) return null;
+  return [...Array(len)].map((_, k) => vertical ? start + 10 * k : start + k);
+}
+function shCanPlace(fleet, idx, cells) {
+  if (!cells) return false;
+  const occ = new Set();
+  fleet.forEach((s, j) => { if (j !== idx) s.cells.forEach(c => { occ.add(c); shNbrs(c, true).forEach(n => occ.add(n)); }); });
+  return cells.every(c => !occ.has(c));
+}
+const shNewFleet = () => SH_FLEET.map(([type, name, len]) => ({ type, name, len, cells: [], vertical: false }));
+function shRandomFleet() {
+  for (;;) {
+    const f = shNewFleet(); let ok = true;
+    for (let j = 0; j < f.length && ok; j++) {
+      let placed = false;
+      for (let t = 0; t < 300 && !placed; t++) {
+        const v = Math.random() < .5, c = shCellsFor(Math.floor(Math.random() * 100), f[j].len, v);
+        if (shCanPlace(f, j, c)) { f[j].cells = c; f[j].vertical = v; placed = true; }
+      }
+      ok = placed;
+    }
+    if (ok) return f;
+  }
+}
+function shResolve(fleet, hits, i) {
+  const s = fleet.find(s => s.cells.includes(i));
+  if (!s) return { res: 'miss' };
+  hits.add(i);
+  const sunk = s.cells.every(c => hits.has(c)), over = fleet.every(f => f.cells.every(c => hits.has(c)));
+  return { res: sunk ? 'sunk' : 'hit', sunk: sunk ? { type: s.type, cells: s.cells, vertical: s.vertical } : null, over };
+}
+
+function shipSVG(type, len, vertical, wreck) {
+  const W = len * 100, H = 100;
+  const hullC = wreck ? '#5c2636' : '#8e98ab', deckC = wreck ? '#74303f' : '#b9c1d0', edge = wreck ? '#2e0f18' : '#4f586b', part = wreck ? '#4a1c28' : '#6c768a';
+  const hull = (top, bot, bow) => `M14,${top} L${W - bow},${top} C${W - bow * 0.35},${top} ${W - 6},44 ${W - 4},50 C${W - 6},56 ${W - bow * 0.35},${bot} ${W - bow},${bot} L14,${bot} Q5,${bot} 5,${bot - 10} L5,${top + 10} Q5,${top} 14,${top} Z`;
+  const turret = (x, dir) => `<line x1="${x}" y1="46" x2="${x + dir * 40}" y2="46" stroke="${edge}" stroke-width="4"/><line x1="${x}" y1="54" x2="${x + dir * 40}" y2="54" stroke="${edge}" stroke-width="4"/><circle cx="${x}" cy="50" r="14" fill="${part}" stroke="${edge}" stroke-width="2"/><circle cx="${x}" cy="50" r="5" fill="${edge}"/>`;
+  let g = '';
+  if (type === 'carrier') {
+    g += `<path d="${hull(12, 88, 80)}" fill="${wreck ? hullC : '#535b6c'}" stroke="${edge}" stroke-width="3"/>`;
+    g += `<line x1="30" y1="54" x2="${W - 90}" y2="54" stroke="${wreck ? deckC : '#e8ecf3'}" stroke-width="3" stroke-dasharray="18 14"/>`;
+    if (!wreck) g += `<line x1="40" y1="78" x2="${W * 0.55}" y2="30" stroke="#ffd23f" stroke-width="2.5" opacity=".8"/>`;
+    g += `<rect x="${W * 0.56}" y="13" width="78" height="20" rx="4" fill="${deckC}" stroke="${edge}" stroke-width="2"/><rect x="${W * 0.56 + 52}" y="17" width="12" height="12" rx="2" fill="${part}"/>`;
+    if (!wreck) [[70, 30], [120, 70], [W - 160, 70]].forEach(([x, y]) => { g += `<path d="M${x},${y - 12} L${x + 6},${y - 2} L${x + 18},${y} L${x + 6},${y + 2} L${x},${y + 12} L${x - 4},${y + 2} L${x - 12},${y + 4} L${x - 12},${y - 4} L${x - 4},${y - 2} Z" fill="#dfe4ec"/>`; });
+  } else if (type === 'battleship') {
+    g += `<path d="${hull(22, 78, 120)}" fill="${hullC}" stroke="${edge}" stroke-width="3"/><path d="${hull(30, 70, 110)}" fill="${deckC}" opacity=".55"/>`;
+    g += `<rect x="${W * 0.38}" y="34" width="${W * 0.2}" height="32" rx="7" fill="${deckC}" stroke="${edge}" stroke-width="2"/><rect x="${W * 0.44}" y="40" width="${W * 0.08}" height="20" rx="4" fill="${part}"/>`;
+    g += turret(W * 0.16, -1) + turret(W * 0.68, 1) + turret(W * 0.82, 1);
+  } else if (type === 'cruiser') {
+    g += `<path d="${hull(27, 73, 95)}" fill="${hullC}" stroke="${edge}" stroke-width="3"/><path d="${hull(34, 66, 85)}" fill="${deckC}" opacity=".5"/>`;
+    g += `<rect x="${W * 0.38}" y="37" width="${W * 0.22}" height="26" rx="6" fill="${deckC}" stroke="${edge}" stroke-width="2"/><ellipse cx="${W * 0.55}" cy="50" rx="9" ry="7" fill="${edge}"/>`;
+    g += turret(W * 0.2, -1) + turret(W * 0.76, 1);
+  } else if (type === 'submarine') {
+    g += `<rect x="8" y="32" width="${W - 16}" height="36" rx="18" fill="${wreck ? hullC : '#3b4456'}" stroke="${wreck ? edge : '#232a38'}" stroke-width="3"/>`;
+    g += `<line x1="30" y1="50" x2="${W - 40}" y2="50" stroke="${wreck ? deckC : '#59637a'}" stroke-width="2"/>`;
+    g += `<rect x="${W * 0.42}" y="40" width="52" height="20" rx="10" fill="${wreck ? deckC : '#5a6479'}" stroke="${wreck ? edge : '#232a38'}" stroke-width="2"/><circle cx="${W * 0.42 + 40}" cy="50" r="3" fill="#cfd6e2"/>`;
+    g += `<path d="M10,40 L-2,32 L-2,68 L10,60 Z" fill="${wreck ? hullC : '#3b4456'}"/>`;
+  } else {
+    g += `<path d="${hull(31, 69, 70)}" fill="${hullC}" stroke="${edge}" stroke-width="3"/><path d="${hull(37, 63, 62)}" fill="${deckC}" opacity=".5"/>`;
+    g += `<rect x="${W * 0.32}" y="39" width="${W * 0.22}" height="22" rx="5" fill="${deckC}" stroke="${edge}" stroke-width="2"/><ellipse cx="${W * 0.5}" cy="50" rx="7" ry="6" fill="${edge}"/>`;
+    g += turret(W * 0.74, 1);
+  }
+  if (wreck) g += `<path d="M${W * 0.3},20 L${W * 0.36},50 L${W * 0.3},80 M${W * 0.62},24 L${W * 0.58},52 L${W * 0.66},78" stroke="#1a0a10" stroke-width="4" fill="none"/>`;
+  return vertical
+    ? `<svg viewBox="0 0 ${H} ${W}" preserveAspectRatio="none" aria-hidden="true"><g transform="translate(${H},0) rotate(90)">${g}</g></svg>`
+    : `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
+}
+
+// ---- sounds (original, synthesized) ----
+function shTone(type, f, t, dur, vol, f2, att = 0.005) { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dur); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + att + .05); }
+function shNoise(t, dur, vol, type, f, f2, q = 1, att = 0.003) {
+  if (!NOISE_BUF) { NOISE_BUF = AC.createBuffer(1, AC.sampleRate * 0.3, AC.sampleRate); const d = NOISE_BUF.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE_BUF; s.loop = true;
+  fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dur);
+  s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start(t); s.stop(t + dur + att + .1);
+}
+const SH_SFX = {
+  place: t => { shTone('triangle', 180, t, .12, .18, 90); shNoise(t, .06, .12, 'bandpass', 2500, 1200, 3); },
+  rotate: t => { shTone('square', 520, t, .05, .04); shTone('square', 780, t + .05, .05, .04); },
+  turn: t => { shTone('sine', 1180, t, 1.0, .16, 1150, .01); shTone('sine', 1180, t + .55, .7, .05, 1150, .01); },
+  fire: t => { shNoise(t, .35, .35, 'lowpass', 900, 120, .7); shTone('sine', 120, t, .4, .35, 38); shTone('sine', 1900, t + .15, .55, .05, 700, .05); },
+  miss: t => { shNoise(t, .7, .22, 'bandpass', 1800, 400, 1.2, .01); for (let i = 0; i < 5; i++) shTone('sine', 600 + i * 160, t + .25 + i * .07, .08, .03, 900 + i * 200); },
+  hit: t => { shNoise(t, .9, .4, 'lowpass', 2400, 150, .8); shTone('sine', 90, t, .8, .4, 30); shNoise(t + .15, .5, .1, 'highpass', 3000, 6000, .7); },
+  sunk: t => { SH_SFX.hit(t); shTone('sawtooth', 110, t + .5, 1.6, .07, 55, .2); shTone('sawtooth', 82, t + .6, 1.5, .06, 41, .2); shNoise(t + 1.2, 1.2, .14, 'bandpass', 500, 120, 1, .2); },
+  win: t => { [[60, 0], [64, .14], [67, .28], [72, .42], [72, .7], [76, .84], [79, .98]].forEach(([m, d], i) => shTone('square', mtof(m), t + d, i > 3 ? .5 : .14, .05)); shTone('triangle', mtof(48), t + .7, .9, .12); },
+  lose: t => { [[67, 0], [66, .35], [65, .7], [64, 1.05]].forEach(([m, d], i) => shTone('triangle', mtof(m - 12), t + d, i === 3 ? 1.2 : .33, .1)); }
+};
+function shSfx(name, delay = 0) { if (muted) return; initAudio(); if (!AC) return; if (AC.state === 'suspended') AC.resume(); try { SH_SFX[name](AC.currentTime + 0.02 + delay); } catch (e) {} }
+let shIntense = false;
+const SHIPS_SONG = makeSong({ bpm: 100, vol: 0.5, play(step, t, d, a) {
+  const bar = Math.floor(step / 16) % 4, s = step % 16, r = [38, 34, 36, 33][bar];
+  if (s === 0 || s === 10) a.voice('sine', 70, t, .45, .45, .005, 38);
+  if (s === 6 || s === 14) a.noise(t, .12, .09, 'bandpass', 900);
+  if (s % 2 === 0) a.voice('triangle', mtof(r + (s % 8 === 4 ? 7 : 0)), t, d * 1.8, .17);
+  if (shIntense && s % 2 === 1) a.voice('square', mtof(r + 24 + [0, 3, 7, 3][(s >> 1) % 4]), t, d * .8, .028);
+  if (s === 0) triad(r + 24, bar === 0 || bar === 3).forEach(m => a.voice('sawtooth', mtof(m), t, 16 * d, .02, .6));
+  if (Math.floor(step / 16) % 2 === 1) { const mel = { 0: [r + 24, 6], 6: [r + 27, 2], 8: [r + 26, 4], 12: [r + 24, 4] }[s];
+    if (mel) { a.voice('sawtooth', mtof(mel[0] + 12), t, mel[1] * d, .035, .05); a.voice('triangle', mtof(mel[0]), t, mel[1] * d, .055, .05); } }
+} });
+function shipsMusicSync() { if (DB.prefs.shipsMusic && !$('#ships').hidden) SHIPS_SONG.start(); else SHIPS_SONG.stop(); $('#shMusic').setAttribute('aria-pressed', String(!!DB.prefs.shipsMusic)); }
+
+// ---- game state ----
+let sh = null, shTimer = 0, shHarbor = { players: {} }, shInRoom = false, shMatchUnsub = null, shHb = 0;
+const shMe = () => (DB.prefs.name || '').trim();
+function shFresh(o) {
+  return Object.assign({ phase: 'place', fleet: shNewFleet(), sel: 0, vertical: false, hover: -1,
+    myShots: {}, theirShots: {}, enemySunk: [], log: [], turn: null, deadline: 0, shots: 0, hits: 0, seen: new Set(), over: null, emo: null }, o);
+}
+function shOpen() {
+  $('#shMute').textContent = muted ? '🔇' : '🔊';
+  sh = null; shShowOnly('#shMenu'); setWhere('ships-menu'); shRender();
+  if (!shTimer) shTimer = setInterval(shTick, 250);
+  $('#shMpBtn').disabled = !netReady;
+}
+function shClose() {
+  clearInterval(shTimer); shTimer = 0; clearInterval(shHb); shHb = 0;
+  if (shMatchUnsub) { shMatchUnsub(); shMatchUnsub = null; }
+  if (shInRoom) { Net.leaveRoom(); shInRoom = false; }
+  sh = null; SHIPS_SONG.stop();
+}
+function shShowOnly(id) { ['#shMenu', '#shHarborOv', '#shEnd'].forEach(x => $(x).hidden = x !== id); }
+
+// ---- rendering ----
+function shBuildBoard(el, opts) {
+  el.textContent = '';
+  const put = (node, col, row) => { node.style.gridColumn = col; node.style.gridRow = row; el.appendChild(node); return node; };
+  if (!opts.mini) {
+    for (let x = 0; x < 10; x++) put(Object.assign(document.createElement('div'), { className: 'lab', textContent: x + 1 }), x + 2, 1);
+    for (let y = 0; y < 10; y++) put(Object.assign(document.createElement('div'), { className: 'lab', textContent: SH_ROWS[y] }), 1, y + 2);
+  }
+  const off = opts.mini ? 1 : 2;
+  for (let i = 0; i < 100; i++) {
+    const x = i % 10, y = (i / 10) | 0, c = document.createElement('div');
+    c.className = 'c' + ((x + y) % 2 ? ' w2' : '') + (opts.aim === i ? ' aim' : '') + (opts.click ? ' tgt' : '');
+    c.dataset.i = i; put(c, x + off, y + off);
+  }
+  (opts.ships || []).forEach(s => {
+    if (!s.cells || !s.cells.length) return;
+    const x = s.cells[0] % 10, y = (s.cells[0] / 10) | 0, n = document.createElement('div');
+    n.className = 'shipov' + (s.ghost ? (s.bad ? ' ghost bad' : ' ghost') : '');
+    n.style.gridColumn = (x + off) + ' / span ' + (s.vertical ? 1 : s.cells.length); n.style.gridRow = (y + off) + ' / span ' + (s.vertical ? s.cells.length : 1);
+    n.innerHTML = shipSVG(s.type, s.cells.length, s.vertical, s.wreck); el.appendChild(n);
+  });
+  Object.entries(opts.marks || {}).forEach(([i, m]) => { i = +i; const n = document.createElement('div'); n.className = 'mk ' + m; put(n, i % 10 + off, ((i / 10) | 0) + off); });
+}
+function shFleetList(el, fleet, sunkTypes, clickable) {
+  el.textContent = '';
+  SH_FLEET.forEach(([type, name, len], k) => {
+    const done = sunkTypes.includes(type), d = document.createElement(clickable ? 'button' : 'div');
+    d.className = 'fl' + (done ? ' down' : '') + (clickable && sh && sh.sel === k ? ' sel' : '') + (clickable && fleet[k].cells.length ? ' placed' : '');
+    if (clickable) { d.type = 'button'; d.dataset.k = k; }
+    const ic = document.createElement('span'); ic.innerHTML = shipSVG(type, len, false, done).replace('<svg ', '<svg style="height:14px;width:' + len * 14 + 'px" ');
+    d.append(ic, name + (clickable && fleet[k].cells.length ? ' ✓' : '')); el.appendChild(d);
+  });
+}
+function shRender() {
+  const playing = !!sh;
+  $('#shBoards').hidden = !playing; $('#shSide').hidden = !playing; $('#shStatus').hidden = !playing;
+  if (!playing) return;
+  const placing = sh.phase === 'place', waiting = sh.phase === 'wait';
+  // own board
+  const own = sh.fleet.map(s => Object.assign({ wreck: s.cells.length && s.cells.every(c => sh.theirShots[c] && sh.theirShots[c] !== 'miss') }, s));
+  if (placing && sh.hover >= 0) {
+    const cells = shCellsFor(sh.hover, sh.fleet[sh.sel].len, sh.vertical);
+    if (cells) own.push({ type: sh.fleet[sh.sel].type, cells, vertical: sh.vertical, ghost: true, bad: !shCanPlace(sh.fleet, sh.sel, cells) });
+  }
+  const ownMarks = {}; Object.entries(sh.theirShots).forEach(([i, r]) => ownMarks[i] = r === 'miss' ? 'miss' : 'hit');
+  shBuildBoard($('#shOwn'), { ships: own, marks: ownMarks, click: placing });
+  const enemyMarks = {};
+  Object.entries(sh.myShots).forEach(([i, r]) => enemyMarks[i] = r === 'miss' ? 'miss' : (r === 'sunk' ? 'sunk' : 'hit'));
+  sh.enemySunk.forEach(s => s.cells.forEach(c => { enemyMarks[c] = 'sunk'; shNbrs(c, true).forEach(n => { if (!(n in enemyMarks) && !s.cells.includes(n)) enemyMarks[n] = 'clear'; }); }));
+  shBuildBoard($('#shEnemy'), { ships: sh.enemySunk.map(s => Object.assign({ wreck: true }, s)), marks: enemyMarks, click: sh.phase === 'battle' && sh.turn === 'me', aim: sh.aim });
+  $('#shEnemyBox').hidden = placing || waiting;
+  $('#shPlaceCard').hidden = !placing && !waiting;
+  $('#shBattleCards').hidden = placing || waiting;
+  $('#shOwnBox').classList.toggle('placing', placing);
+  shFleetList($('#shOwnFleet'), sh.fleet, Object.keys(sh.theirSunkTypes || {}), placing);
+  shFleetList($('#shEnemyFleet'), [], sh.enemySunk.map(s => s.type), false);
+  const myHits = Object.values(sh.myShots).filter(r => r !== 'miss').length, theirHits = Object.values(sh.theirShots).filter(r => r !== 'miss').length;
+  $('#shOwnNote').textContent = placing ? 'Asettele laivat' : (sh.opp ? sh.opp.name : 'Kone') + ' ampuu tänne';
+  $('#shEnemyNote').textContent = 'Osumat ' + myHits + ' / 17';
+  $('#shVsMe').textContent = shMe() || 'Sinä'; $('#shVsMeN').textContent = 'sinä · ' + myHits + ' osumaa';
+  $('#shVsOpp').textContent = sh.opp ? sh.opp.name : 'Kone'; $('#shVsOppN').textContent = theirHits + ' osumaa';
+  const ready = sh.fleet.every(s => s.cells.length);
+  $('#shReady').disabled = !ready || waiting; $('#shReady').textContent = waiting ? 'Odotetaan vastustajaa…' : 'Valmis, taisteluun!';
+  $('#shRotate').disabled = $('#shRandom').disabled = $('#shClear').disabled = waiting;
+  const log = $('#shLog'); log.textContent = '';
+  sh.log.slice(-7).reverse().forEach(l => { const li = document.createElement('li'); const tm = document.createElement('span'); tm.textContent = l.t; const tx = document.createElement('div'); tx.textContent = l.text; if (l.cls) tx.className = l.cls; li.append(tm, tx); log.appendChild(li); });
+  shStatus();
+  shIntense = sh.phase === 'battle' && (myHits >= 13 || theirHits >= 13);
+}
+function shStatus() {
+  const st = $('#shStatus'); let main = '', sub = '', cls = '';
+  if (sh.phase === 'place') { main = 'Asettele laivasi'; sub = 'Valitse laiva, osoita paikka ja napauta. Laivat eivät saa koskea toisiinsa.'; }
+  else if (sh.phase === 'wait') { main = 'Odotetaan vastustajaa'; sub = (sh.opp ? sh.opp.name : '') + ' asettelee vielä laivojaan'; }
+  else if (sh.phase === 'battle') {
+    const left = Math.max(0, Math.ceil((sh.deadline - shNow()) / 1000));
+    if (sh.turn === 'me') { main = 'Sinun vuorosi!'; sub = 'Valitse ruutu vastustajan merestä · 0:' + String(left).padStart(2, '0'); cls = 'me'; }
+    else if (sh.turn === 'opp') { main = (sh.opp ? sh.opp.name : 'Kone') + ' tähtää…'; sub = 'Odota vuoroasi · 0:' + String(left).padStart(2, '0'); cls = 'opp'; }
+    else { main = 'Laukaus ilmassa…'; sub = ''; cls = 'opp'; }
+  } else if (sh.phase === 'over') { main = sh.over && sh.over.won ? 'Voitit!' : 'Hävisit'; cls = sh.over && sh.over.won ? 'me' : 'opp'; }
+  st.className = 'sh-status ' + cls; st.textContent = '';
+  const b = document.createElement('b'); b.textContent = main; const s = document.createElement('small'); s.textContent = sub; st.append(b, s);
+}
+const shNow = () => (sh && sh.mode === 'mp' ? Net.serverNow() : Date.now());
+const shClock = () => new Date().toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+function shLog(text, cls) { sh.log.push({ t: shClock(), text, cls }); }
+
+// ---- placement ----
+function shPlaceAt(i) {
+  if (!sh || sh.phase !== 'place') return;
+  const hit = sh.fleet.findIndex(s => s.cells.includes(i));
+  if (hit >= 0 && hit !== sh.sel && !sh.fleet[sh.sel].cells.length) { sh.sel = hit; sh.vertical = sh.fleet[hit].vertical; shRender(); return; }
+  const cells = shCellsFor(i, sh.fleet[sh.sel].len, sh.vertical);
+  if (!shCanPlace(sh.fleet, sh.sel, cells)) { shSfx('rotate'); return; }
+  sh.fleet[sh.sel].cells = cells; sh.fleet[sh.sel].vertical = sh.vertical; shSfx('place');
+  const next = sh.fleet.findIndex(s => !s.cells.length); if (next >= 0) { sh.sel = next; }
+  shRender();
+}
+function shRotate() { if (!sh || sh.phase !== 'place') return; sh.vertical = !sh.vertical; shSfx('rotate'); shRender(); }
+$('#shOwn').addEventListener('pointermove', e => { const c = e.target.closest('.c'); if (!sh || sh.phase !== 'place' || !c) return; const i = +c.dataset.i; if (i !== sh.hover) { sh.hover = i; shRender(); } });
+$('#shOwn').addEventListener('pointerleave', () => { if (sh && sh.phase === 'place') { sh.hover = -1; shRender(); } });
+$('#shOwn').addEventListener('click', e => { const c = e.target.closest('.c'); if (c) shPlaceAt(+c.dataset.i); });
+$('#shOwn').addEventListener('contextmenu', e => { if (sh && sh.phase === 'place') { e.preventDefault(); shRotate(); } });
+$('#shOwnFleet').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || !sh || sh.phase !== 'place') return; sh.sel = +b.dataset.k; sh.fleet[sh.sel].cells = []; sh.vertical = sh.fleet[sh.sel].vertical; shRender(); });
+$('#shRotate').addEventListener('click', shRotate);
+$('#shRandom').addEventListener('click', () => { if (!sh || sh.phase !== 'place') return; sh.fleet = shRandomFleet(); sh.sel = 0; shSfx('place'); shRender(); });
+$('#shClear').addEventListener('click', () => { if (!sh || sh.phase !== 'place') return; sh.fleet = shNewFleet(); sh.sel = 0; shRender(); });
+$('#shReady').addEventListener('click', () => {
+  if (!sh || sh.phase !== 'place' || !sh.fleet.every(s => s.cells.length)) return;
+  if (sh.mode === 'ai') { sh.phase = 'battle'; sh.turn = Math.random() < .5 ? 'me' : 'opp'; sh.deadline = Date.now() + SH_TURN_MS; track('plays/ships');
+    shLog(sh.turn === 'me' ? 'Sinä aloitat.' : 'Kone aloittaa.'); if (sh.turn === 'me') shSfx('turn'); else setTimeout(shAiTurn, 1100); shRender(); return; }
+  sh.phase = 'wait'; Net.updatePath('ships/matches/' + sh.mid + '/ready', { [Net.uid]: Net.serverNow() }); shRender();
+});
+
+// ---- firing ----
+$('#shEnemy').addEventListener('pointermove', e => { const c = e.target.closest('.c'); if (!sh || sh.phase !== 'battle' || sh.turn !== 'me' || !c) return; const i = +c.dataset.i; if (sh.aim !== i) { sh.aim = i; shRender(); } });
+$('#shEnemy').addEventListener('click', e => { const c = e.target.closest('.c'); if (c) shFire(+c.dataset.i); });
+function shFire(i) {
+  if (!sh || sh.phase !== 'battle' || sh.turn !== 'me' || i in sh.myShots) return;
+  const cleared = new Set(); sh.enemySunk.forEach(s => s.cells.forEach(c => shNbrs(c, true).forEach(n => cleared.add(n)))); if (cleared.has(i)) return;
+  sh.shots++; sh.aim = -1; shSfx('fire');
+  if (sh.mode === 'ai') {
+    const r = shResolve(sh.aiFleet, sh.aiHits, i); sh.turn = null; shRender();
+    setTimeout(() => shApplyMyShot(i, r), 650);
+  } else { sh.turn = null; sh.pending = i; Net.pushPath('ships/matches/' + sh.mid + '/shots', { by: Net.uid, i, t: Net.serverNow() }); shRender(); }
+}
+function shApplyMyShot(i, r) {
+  sh.myShots[i] = r.res;
+  if (r.res === 'miss') { shSfx('miss'); shLog('Ammuit ' + shName(i) + ': ohi'); }
+  else { sh.hits++; if (r.res === 'sunk') { sh.enemySunk.push(r.sunk); shSfx('sunk'); const nm = SH_FLEET.find(f => f[0] === r.sunk.type)[1].toLowerCase(); shLog('Upotit ' + nm + 'n! ⚓', 'sunkTxt'); } else { shSfx('hit'); shLog('Ammuit ' + shName(i) + ': OSUMA!', 'hitTxt'); } }
+  if (sh.mode === 'ai') {
+    if (r.over) return shEnd(true);
+    if (r.res === 'miss') { sh.turn = 'opp'; sh.deadline = Date.now() + SH_TURN_MS; setTimeout(shAiTurn, 1100); } else { sh.turn = 'me'; sh.deadline = Date.now() + SH_TURN_MS; }
+    if (r.res === 'sunk' && Math.random() < .6) shEmo('ai', ['😱', '😤', '🫡'][Math.floor(Math.random() * 3)]);
+  }
+  shRender();
+}
+function shApplyTheirShot(i, r, who) {
+  sh.theirShots[i] = r.res;
+  if (r.res === 'miss') { shSfx('miss'); shLog(who + ' ampui ' + shName(i) + ': ohi'); }
+  else if (r.res === 'sunk') { shSfx('sunk'); sh.theirSunkTypes = sh.theirSunkTypes || {}; sh.theirSunkTypes[r.sunk.type] = 1; const nm = SH_FLEET.find(f => f[0] === r.sunk.type)[1].toLowerCase(); shLog(who + ' upotti ' + nm + 'si', 'sunkTxt'); }
+  else { shSfx('hit'); shLog(who + ' ampui ' + shName(i) + ': osuma', 'hitTxt'); }
+}
+
+// ---- computer opponent ----
+function shAiTurn() {
+  if (!sh || sh.mode !== 'ai' || sh.phase !== 'battle') return;
+  const A = sh.ai, ok = c => c >= 0 && c < 100 && !A.tried.has(c) && !A.blocked.has(c);
+  const open = A.hits.filter(h => !A.sunkCells.has(h));
+  let cand = [];
+  if (open.length >= 2) {
+    const s = open.slice().sort((a, b) => a - b), horiz = ((s[0] / 10) | 0) === ((s[1] / 10) | 0);
+    cand = horiz ? [s[0] - 1, s[s.length - 1] + 1].filter(c => ((c / 10) | 0) === ((s[0] / 10) | 0)) : [s[0] - 10, s[s.length - 1] + 10];
+    cand = cand.filter(ok);
+  }
+  if (!cand.length && open.length) cand = open.flatMap(h => shNbrs(h, false)).filter(ok);
+  if (!cand.length) { cand = [...Array(100).keys()].filter(c => ok(c) && ((c % 10) + ((c / 10) | 0)) % 2 === A.parity); if (!cand.length) cand = [...Array(100).keys()].filter(ok); }
+  const i = cand[Math.floor(Math.random() * cand.length)];
+  A.tried.add(i); shSfx('fire');
+  setTimeout(() => {
+    if (!sh || sh.mode !== 'ai') return;
+    const r = shResolve(sh.fleet, sh.myHits, i);
+    shApplyTheirShot(i, r, 'Kone');
+    if (r.res !== 'miss') A.hits.push(i);
+    if (r.res === 'sunk') { r.sunk.cells.forEach(c => { A.sunkCells.add(c); shNbrs(c, true).forEach(n => A.blocked.add(n)); }); if (Math.random() < .5) shEmo('ai', '😎'); }
+    if (r.over) { shRender(); return shEnd(false); }
+    if (r.res === 'miss') { sh.turn = 'me'; shSfx('turn', .5); } else { sh.turn = 'opp'; setTimeout(shAiTurn, 1000); }
+    sh.deadline = Date.now() + SH_TURN_MS; shRender();
+  }, 650);
+}
+function shStartAi() {
+  initAudio(); shipsMusicSync();
+  sh = shFresh({ mode: 'ai', opp: { name: 'Kone' }, aiFleet: shRandomFleet(), aiHits: new Set(), myHits: new Set(),
+    ai: { tried: new Set(), hits: [], sunkCells: new Set(), blocked: new Set(), parity: Math.random() < .5 ? 0 : 1 } });
+  shShowOnly(null); setWhere('ships-ai'); shRender();
+}
+
+// ---- multiplayer: harbor (challenges) ----
+function shEnterHarbor() {
+  initAudio(); shipsMusicSync();
+  if (shMatchUnsub) { shMatchUnsub(); shMatchUnsub = null; } clearInterval(shHb); shHb = 0;
+  sh = null; shRender(); shShowOnly('#shHarborOv'); $('#shHarborMsg').textContent = '';
+  const me = { name: shMe(), color: DB.prefs.color || '', mode: 'harbor', ch: null, acc: null, dec: null };
+  if (shInRoom) Net.updateMe(me); else { Net.joinRoom(SH_ROOM, me, shOnHarbor); shInRoom = true; }
+  shHarbor.mine = null; setWhere('ships-harbor'); shRenderHarbor();
+}
+function shOnHarbor(r) {
+  shHarbor.players = freshPlayers(r.players, Net.serverNow());
+  const mine = shHarbor.mine;
+  if (mine) {   // my challenge answered?
+    const t = shHarbor.players[mine.to];
+    if (t && t.acc && t.acc.mid === mine.mid) { shHarbor.mine = null; return shEnterMatch(mine.mid, mine.to, t.name); }
+    if (!t || t.dec === mine.mid) { shHarbor.mine = null; Net.updateMe({ ch: null }); $('#shHarborMsg').textContent = (t ? t.name : 'Pelaaja') + (t ? ' ei ottanut haastetta vastaan.' : ' poistui satamasta.'); }
+  }
+  shRenderHarbor();
+}
+function shRenderHarbor() {
+  if ($('#shHarborOv').hidden) return;
+  const ul = $('#shHarborList'); ul.textContent = '';
+  const entries = Object.entries(shHarbor.players).filter(([uid]) => uid !== Net.uid);
+  for (const [uid, p] of entries) {
+    const li = document.createElement('li');
+    const d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--c', p.color || '#888');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+    const act = document.createElement('span');
+    if (p.mode !== 'harbor') { act.className = 'tg'; act.textContent = 'pelaa'; }
+    else if (shHarbor.mine && shHarbor.mine.to === uid) { act.className = 'tg'; act.textContent = 'haaste lähetetty…'; }
+    else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-go small'; b.textContent = 'Haasta'; b.disabled = !!shHarbor.mine; b.addEventListener('click', () => shChallenge(uid, p.name)); act.appendChild(b); }
+    li.append(d, nm, act); ul.appendChild(li);
+  }
+  if (!entries.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Satamassa ei ole muita. Kutsu kollega linkillä tai harjoittele konetta vastaan.'; ul.appendChild(li); }
+  // incoming challenges
+  const box = $('#shIncoming'); box.textContent = '';
+  entries.filter(([, p]) => p.mode === 'harbor' && p.ch && p.ch.to === Net.uid).forEach(([uid, p]) => {
+    const row = document.createElement('div'); row.className = 'incoming';
+    const t = document.createElement('b'); t.textContent = p.name + ' haastaa sinut meritaisteluun!';
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'btn btn-go small'; a.textContent = 'Hyväksy';
+    a.addEventListener('click', () => { Net.updateMe({ acc: { mid: p.ch.mid, from: uid }, mode: 'busy' }); shEnterMatch(p.ch.mid, uid, p.name); });
+    const n = document.createElement('button'); n.type = 'button'; n.className = 'btn btn-ghost small'; n.textContent = 'Ei nyt';
+    n.addEventListener('click', () => Net.updateMe({ dec: p.ch.mid }));
+    row.append(t, a, n); box.appendChild(row);
+  });
+  box.hidden = !box.children.length;
+}
+function shChallenge(uid, name) {
+  const mid = 'm' + Net.serverNow().toString(36) + Math.random().toString(36).slice(2, 6);
+  Net.setPath('ships/matches/' + mid, { a: Net.uid, b: uid, names: { [Net.uid]: shMe(), [uid]: name }, first: Math.random() < .5 ? Net.uid : uid, t: Net.serverNow() });
+  shHarbor.mine = { to: uid, mid }; Net.updateMe({ ch: { to: uid, mid } });
+  $('#shHarborMsg').textContent = 'Haaste lähetetty pelaajalle ' + name + '. Odotetaan vastausta…';
+  shRenderHarbor();
+}
+function shEnterMatch(mid, oppUid, oppName) {
+  Net.updateMe({ mode: 'busy', ch: null });
+  sh = shFresh({ mode: 'mp', mid, opp: { uid: oppUid, name: oppName }, myHits: new Set(), resolving: new Set() });
+  shShowOnly(null); setWhere('ships-play'); shRender();
+  shMatchUnsub = Net.watchPath('ships/matches/' + mid, shOnMatch);
+  const beat = () => Net.updatePath('ships/matches/' + mid + '/alive', { [Net.uid]: Net.serverNow() });
+  beat(); clearInterval(shHb); shHb = setInterval(beat, 5000);
+}
+function shOnMatch(m) {
+  if (!sh || sh.mode !== 'mp' || !m || !m.a) return;
+  sh.m = m;
+  const me = Net.uid, opp = sh.opp.uid, ready = m.ready || {};
+  if (m.emo && m.emo[opp] && (!sh.lastEmo || m.emo[opp].t > sh.lastEmo)) { sh.lastEmo = m.emo[opp].t; shEmo('opp', m.emo[opp].e); }
+  if ((sh.phase === 'wait' || sh.phase === 'place') && ready[me] && ready[opp]) { sh.phase = 'battle'; sh.startAt = Math.max(ready[me], ready[opp]); track('plays/ships'); shLog((m.first === me ? 'Sinä' : sh.opp.name) + ' aloittaa.'); }
+  if (sh.phase === 'battle' || sh.phase === 'over') {
+    const shots = Object.entries(m.shots || {}).sort(([a], [b]) => a < b ? -1 : 1);
+    let turn = m.first, last = sh.startAt, pending = false;
+    for (const [key, s] of shots) {
+      if (!s.res) {
+        pending = true;
+        if (s.by === opp && !sh.resolving.has(key)) {   // I am the defender: answer the shot from my own fleet
+          sh.resolving.add(key);
+          const r = shResolve(sh.fleet, sh.myHits, s.i), upd = { res: r.res, rt: Net.serverNow() };
+          if (r.sunk) upd.sunk = r.sunk; if (r.over) upd.over = true;
+          Net.updatePath('ships/matches/' + sh.mid + '/shots/' + key, upd);
+          if (r.over) Net.updatePath('ships/matches/' + sh.mid, { ended: { winner: opp, reason: 'sunk', t: Net.serverNow() } });
+          return;   // the write above re-enters shOnMatch with the answered shot; finishing here would undo that turn update
+        }
+        break;
+      }
+      if (!sh.seen.has(key)) {
+        sh.seen.add(key);
+        if (s.by === me) shApplyMyShot(s.i, { res: s.res, sunk: s.sunk });
+        else shApplyTheirShot(s.i, { res: s.res, sunk: s.sunk }, sh.opp.name);
+      }
+      turn = s.res === 'miss' ? (s.by === me ? opp : me) : s.by; last = s.rt || s.t || last;
+    }
+    if (sh.phase === 'battle') {
+      const prev = sh.turn;
+      sh.turn = pending ? null : (turn === me ? 'me' : 'opp');
+      sh.deadline = (last || Net.serverNow()) + SH_TURN_MS;
+      if (sh.turn === 'me' && prev !== 'me') shSfx('turn', .6);
+    }
+  }
+  if (m.ended && sh.phase !== 'over') { shRender(); return shEnd(m.ended.winner === me, m.ended.reason); }
+  shRender();
+}
+function shTick() {
+  if (!sh || sh.phase !== 'battle') return;
+  shStatus();
+  const now = shNow();
+  if (sh.turn === 'me' && now > sh.deadline) {   // time is up: fire at a random free cell
+    const cleared = new Set(); sh.enemySunk.forEach(s => s.cells.forEach(c => shNbrs(c, true).forEach(n => cleared.add(n))));
+    const free = [...Array(100).keys()].filter(c => !(c in sh.myShots) && !cleared.has(c));
+    shLog('Aika loppui, laukaus satunnaiseen ruutuun.'); shFire(free[Math.floor(Math.random() * free.length)]);
+  }
+  if (sh.mode === 'mp' && sh.m && sh.turn === 'opp' && now > sh.deadline + 30000) {   // opponent gone: walkover
+    const seen = (sh.m.alive || {})[sh.opp.uid] || 0;
+    if (now - seen > 25000) Net.updatePath('ships/matches/' + sh.mid, { ended: { winner: Net.uid, reason: 'left', t: now } });
+  }
+}
+function shEmo(who, e) {
+  if (!sh) return;
+  if (who === 'me') { if (sh.mode === 'mp') Net.updatePath('ships/matches/' + sh.mid + '/emo', { [Net.uid]: { e, t: Net.serverNow() } }); }
+  const el = $('#shEmoShow'); el.textContent = (who === 'me' ? 'Sinä' : (sh.opp ? sh.opp.name : 'Kone')) + ': ' + e;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+document.querySelectorAll('#shEmos button').forEach(b => b.addEventListener('click', () => shEmo('me', b.textContent)));
+
+// ---- end of match ----
+function shEnd(won, reason) {
+  if (!sh || sh.phase === 'over') return;
+  sh.phase = 'over'; sh.over = { won }; shRender();
+  shSfx(won ? 'win' : 'lose', .4);
+  const acc = sh.shots ? Math.round(sh.hits / sh.shots * 100) : 0;
+  $('#shEndTitle').textContent = won ? (reason === 'left' ? 'Voitit, vastustaja poistui' : 'Voitit meritaistelun!') : 'Laivastosi upposi';
+  $('#shEndInfo').textContent = 'Laukauksia ' + sh.shots + ' · osumia ' + sh.hits + ' · osumatarkkuus ' + acc + ' %' + (sh.mode === 'ai' ? ' · harjoitus konetta vastaan (ei tulostaulukkoon)' : saving() ? '' : ' · tulosta ei tallennettu');
+  $('#shAgain').textContent = sh.mode === 'ai' ? 'Uusi harjoitus' : 'Takaisin satamaan';
+  if (sh.mode === 'mp' && saving() && !sh.saved) {
+    sh.saved = true;
+    const name = shMe(), D = Object.assign(loadDB(), { prefs: DB.prefs }); D.players = D.players || {};
+    const k = keyOf(name), pp = D.players[k] || (D.players[k] = { name, tracks: {} }); pp.games = pp.games || {};
+    const st = pp.games.ships || (pp.games.ships = { wins: 0, games: 0, best: 0 });
+    st.games++; if (won) { st.wins++; if (!st.best || sh.shots < st.best) st.best = sh.shots; }
+    DB = D; saveDB(DB);
+    Net.submitShips(name, { won, shots: sh.shots });
+  }
+  setTimeout(() => { if (sh && sh.phase === 'over') shShowOnly('#shEnd'); }, 1600);
+}
+$('#shAgain').addEventListener('click', () => { if (sh && sh.mode === 'ai') shStartAi(); else shEnterHarbor(); });
+$('#shToMenu').addEventListener('click', () => { if (shInRoom) { Net.leaveRoom(); shInRoom = false; } if (shMatchUnsub) { shMatchUnsub(); shMatchUnsub = null; } sh = null; shRender(); shShowOnly('#shMenu'); setWhere('ships-menu'); });
+$('#shAiBtn').addEventListener('click', shStartAi);
+$('#shMpBtn').addEventListener('click', shEnterHarbor);
+$('#shHarborBack').addEventListener('click', () => { if (shInRoom) { Net.leaveRoom(); shInRoom = false; } shHarbor.mine = null; shShowOnly('#shMenu'); setWhere('ships-menu'); });
+$('#shLeave').addEventListener('click', () => {
+  if (sh && sh.mode === 'mp' && sh.phase !== 'over' && sh.m) Net.updatePath('ships/matches/' + sh.mid, { ended: { winner: sh.opp.uid, reason: 'left', t: Net.serverNow() } });
+  if (sh && sh.mode === 'mp') shEnterHarbor(); else { sh = null; shRender(); shShowOnly('#shMenu'); }
+});
+$('#shMusic').addEventListener('click', () => { DB.prefs.shipsMusic = !DB.prefs.shipsMusic; saveDB(DB); shipsMusicSync(); });
+$('#shMute').addEventListener('click', () => { initAudio(); setMuted(!muted); $('#shMute').textContent = muted ? '🔇' : '🔊'; });
+window.addEventListener('keydown', e => {
+  if ($('#ships').hidden || e.target.tagName === 'INPUT') return;
+  if (e.key === 'r' || e.key === 'R' || e.key === ' ') { if (sh && sh.phase === 'place') { e.preventDefault(); shRotate(); } }
+});
+function drawShipsPreview() {
+  shBuildBoard($('#shPreview'), { mini: true, ships: [{ type: 'carrier', cells: [12, 13, 14, 15, 16], vertical: false }, { type: 'battleship', cells: [38, 48, 58, 68], vertical: true }, { type: 'cruiser', cells: [71, 72, 73], vertical: false }, { type: 'destroyer', cells: [55, 56], vertical: false, wreck: true }],
+    marks: { 14: 'hit', 15: 'hit', 55: 'sunk', 56: 'sunk', 31: 'miss', 83: 'miss', 9: 'miss', 48: 'hit', 92: 'miss' } });
+}
+window.__ships = () => ({ sh, harbor: shHarbor, fire: shFire, place: shPlaceAt });
+
 /* ================= Routing ================= */
 function route() {
   ensureName();
   const inStats = location.hash === STATS_HASH;
   $('#statsView').hidden = !inStats;
   if (inStats) {
-    ['#lobby', '#game', '#snake', '#words'].forEach(x => $(x).hidden = true);
-    closeSnake(); closeWords(); leaveMp(); if (raf) cancelAnimationFrame(raf); raf = 0; state = 'menu';
+    ['#lobby', '#game', '#snake', '#words', '#ships'].forEach(x => $(x).hidden = true);
+    closeSnake(); closeWords(); shClose(); leaveMp(); if (raf) cancelAnimationFrame(raf); raf = 0; state = 'menu';
     LOBBY_SONG.stop(); RALLY_SONG.stop();
     document.body.style.overflow = 'hidden'; openStats(); return;
   }
   closeStats();
-  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato', inWords = location.hash === '#sanajahti' || location.hash === '#paivan-ruudukko';
-  $('#lobby').hidden = inGame || inSnake || inWords;
+  const inGame = location.hash === '#viemari-rally', inSnake = location.hash === '#snake' || location.hash === '#viemarimato', inWords = location.hash === '#sanajahti' || location.hash === '#paivan-ruudukko', inShips = location.hash === '#laivanupotus';
+  $('#lobby').hidden = inGame || inSnake || inWords || inShips;
+  $('#ships').hidden = !inShips;
   $('#game').hidden = !inGame;
   $('#snake').hidden = !inSnake;
   $('#words').hidden = !inWords;
-  document.body.style.overflow = inGame || inSnake || inWords ? 'hidden' : '';
+  document.body.style.overflow = inGame || inSnake || inWords || inShips ? 'hidden' : '';
   if (!inSnake) closeSnake();
   if (!inWords) closeWords();
-  lobbyMusicSync(); rallyMusicSync();
-  if (inWords) {
+  if (!inShips) shClose();
+  lobbyMusicSync(); rallyMusicSync(); shipsMusicSync();
+  if (inShips) {
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+    state = 'menu'; leaveMp();
+    if (eng) updateEngine(0, 0);
+    shOpen();
+  } else if (inWords) {
     if (raf) cancelAnimationFrame(raf); raf = 0;
     state = 'menu'; leaveMp();
     if (eng) updateEngine(0, 0);
@@ -3619,7 +4342,7 @@ function route() {
 }
 window.__viemari = () => ({ car, race, P, N, keys, state, mp, room, remotes, net: Net });
 window.addEventListener('hashchange', route);
-makeThumbs(); buildLobbyTracks(); drawSnakePreview(); drawWordsPreview();
+makeThumbs(); buildLobbyTracks(); drawSnakePreview(); drawWordsPreview(); drawShipsPreview();
 loadTrack(settings.track); resetRace();
 route();
 Net.init().catch(err => {
@@ -3639,6 +4362,7 @@ Net.init().catch(err => {
   if (!$('#lobby').hidden) subscribeBoard();
   else if (!$('#ovSetup').hidden) { $('#mpBtn').disabled = false; $('#mpBtn').textContent = 'Kisa-aulaan'; }
   if (!$('#words').hidden && !$('#wjStart').hidden) $('#wjMpBtn').disabled = false;
+  if (!$('#ships').hidden) $('#shMpBtn').disabled = false;
 });
 })();
 </script>
