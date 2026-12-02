@@ -793,7 +793,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       <aside class="sh-side" id="shSide" hidden>
         <section class="sh-card" id="shPlaceCard">
           <h3>Asettele laivat</h3>
-          <p class="note">Valitse laiva listasta, osoita paikka omalla merelläsi ja napauta. Laivat eivät saa koskea toisiinsa, eivät edes kulmittain.</p>
+          <p class="note"><b>Napauta</b> tyhjää ruutua: valittu laiva asettuu siihen. <b>Raahaa</b> laivaa siirtääksesi sitä ja <b>napauta</b> laivaa kääntääksesi sen. Laivat eivät saa koskea toisiinsa, eivät edes kulmittain. Aikaa on minuutti; sen jälkeen loput laivat sijoitetaan automaattisesti.</p>
           <div class="actions">
             <button type="button" class="btn btn-ghost small" id="shRotate">Käännä (R)</button>
             <button type="button" class="btn btn-ghost small" id="shRandom">Arvo sijoitus</button>
@@ -824,7 +824,7 @@ td.name { overflow: hidden; text-overflow: ellipsis; max-width: 14em; font-weigh
       <div class="field"><span class="lbl">Pelaaja</span>
         <div class="who"><b class="whoName"></b> <button type="button" class="linkbtn" data-rename>Asetukset</button></div></div>
       <div class="keys">
-        <div>Asettele viisi sotalaivaa omalle merellesi ja ammu vuorotellen vastustajan mereen. Osumasta saat ampua uudelleen. Vuoroa on 20 sekuntia.</div>
+        <div>Asettele viisi sotalaivaa omalle merellesi (aikaa minuutti) ja ammu vuorotellen vastustajan mereen. Osumasta saat ampua uudelleen. Vuoroa on 20 sekuntia.</div>
         <div>Ensimmäinen, joka upottaa vastustajan koko laivaston, voittaa.</div>
       </div>
       <div class="actions">
@@ -4018,7 +4018,7 @@ function shRender() {
 }
 function shStatus() {
   const st = $('#shStatus'); let main = '', sub = '', cls = '';
-  if (sh.phase === 'place') { main = 'Asettele laivasi'; sub = 'Valitse laiva, osoita paikka ja napauta. Laivat eivät saa koskea toisiinsa.'; }
+  if (sh.phase === 'place') { const left = Math.max(0, Math.ceil((sh.placeDeadline - shNow()) / 1000)); main = 'Asettele laivasi · ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); sub = 'Napauta tyhjää ruutua, raahaa laivaa siirtääksesi, napauta laivaa kääntääksesi.'; cls = left <= 10 ? 'opp' : ''; }
   else if (sh.phase === 'wait') { main = 'Odotetaan vastustajaa'; sub = (sh.opp ? sh.opp.name : '') + ' asettelee vielä laivojaan'; }
   else if (sh.phase === 'battle') {
     const left = Math.max(0, Math.ceil((sh.deadline - shNow()) / 1000));
@@ -4033,32 +4033,84 @@ const shNow = () => (sh && sh.mode === 'mp' ? Net.serverNow() : Date.now());
 const shClock = () => new Date().toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
 function shLog(text, cls) { sh.log.push({ t: shClock(), text, cls }); }
 
-// ---- placement ----
-function shPlaceAt(i) {
+// ---- placement: tap an empty cell to place, drag a ship to move it, tap a ship to rotate it ----
+const SH_PLACE_MS = 60000;
+function shRotate() {
   if (!sh || sh.phase !== 'place') return;
-  const hit = sh.fleet.findIndex(s => s.cells.includes(i));
-  if (hit >= 0 && hit !== sh.sel && !sh.fleet[sh.sel].cells.length) { sh.sel = hit; sh.vertical = sh.fleet[hit].vertical; shRender(); return; }
-  const cells = shCellsFor(i, sh.fleet[sh.sel].len, sh.vertical);
-  if (!shCanPlace(sh.fleet, sh.sel, cells)) { shSfx('rotate'); return; }
-  sh.fleet[sh.sel].cells = cells; sh.fleet[sh.sel].vertical = sh.vertical; shSfx('place');
-  const next = sh.fleet.findIndex(s => !s.cells.length); if (next >= 0) { sh.sel = next; }
-  shRender();
+  const s = sh.fleet[sh.sel];
+  if (s.cells.length) {   // rotate the selected ship in place when it fits
+    const cells = shCellsFor(s.cells[0], s.len, !s.vertical);
+    if (shCanPlace(sh.fleet, sh.sel, cells)) { s.cells = cells; s.vertical = !s.vertical; sh.vertical = s.vertical; shSfx('rotate'); shRender(); return; }
+  }
+  sh.vertical = !sh.vertical; shSfx('rotate'); shRender();
 }
-function shRotate() { if (!sh || sh.phase !== 'place') return; sh.vertical = !sh.vertical; shSfx('rotate'); shRender(); }
-$('#shOwn').addEventListener('pointermove', e => { const c = e.target.closest('.c'); if (!sh || sh.phase !== 'place' || !c) return; const i = +c.dataset.i; if (i !== sh.hover) { sh.hover = i; shRender(); } });
-$('#shOwn').addEventListener('pointerleave', () => { if (sh && sh.phase === 'place') { sh.hover = -1; shRender(); } });
-$('#shOwn').addEventListener('click', e => { const c = e.target.closest('.c'); if (c) shPlaceAt(+c.dataset.i); });
+function shTryPlace(k, start, vertical) {
+  const cells = shCellsFor(start, sh.fleet[k].len, vertical);
+  if (!shCanPlace(sh.fleet, k, cells)) return false;
+  sh.fleet[k].cells = cells; sh.fleet[k].vertical = vertical; return true;
+}
+const shCellAt = (x, y) => { const el = document.elementsFromPoint(x, y).find(e => e.classList && e.classList.contains('c') && e.parentNode === $('#shOwn')); return el ? +el.dataset.i : -1; };
+let shDrag = null;
+$('#shOwn').addEventListener('pointerdown', e => {
+  if (!sh || sh.phase !== 'place') return;
+  const i = shCellAt(e.clientX, e.clientY); if (i < 0) return;
+  e.preventDefault(); initAudio();
+  try { $('#shOwn').setPointerCapture(e.pointerId); } catch (_) {}
+  const k = sh.fleet.findIndex(s => s.cells.includes(i));
+  if (k >= 0) {   // pick up a placed ship
+    const s = sh.fleet[k];
+    shDrag = { k, pick: true, off: s.cells.indexOf(i), startI: i, orig: s.cells.slice(), origV: s.vertical, moved: false };
+    sh.sel = k; sh.vertical = s.vertical;
+  } else shDrag = { k: sh.sel, pick: false, off: 0, startI: i, moved: false };
+  sh.hover = -1; shRender();
+});
+$('#shOwn').addEventListener('pointermove', e => {
+  if (!sh || sh.phase !== 'place') return;
+  const i = shCellAt(e.clientX, e.clientY);
+  if (shDrag) {
+    if (i < 0 || i === shDrag.startI && !shDrag.moved) return;
+    if (!shDrag.moved && shDrag.pick) sh.fleet[shDrag.k].cells = [];
+    shDrag.moved = true;
+    const start = shDrag.pick ? i - shDrag.off * (sh.vertical ? 10 : 1) : i;
+    if (start !== sh.hover) { sh.hover = start; shRender(); }
+  } else if (e.pointerType === 'mouse' && i !== sh.hover) { sh.hover = i; shRender(); }
+});
+$('#shOwn').addEventListener('pointerup', e => {
+  if (!sh || sh.phase !== 'place' || !shDrag) return;
+  const d = shDrag; shDrag = null;
+  if (d.pick && !d.moved) { shRotate(); return; }                    // tap on a ship: rotate it
+  const start = d.moved ? sh.hover : d.startI;
+  if (shTryPlace(d.k, start, sh.vertical)) {
+    shSfx('place');
+    if (!d.pick) { const next = sh.fleet.findIndex(s => !s.cells.length); if (next >= 0) { sh.sel = next; sh.vertical = false; } }
+  } else {
+    shSfx('rotate');
+    if (d.pick) { sh.fleet[d.k].cells = d.orig; sh.fleet[d.k].vertical = d.origV; }   // invalid drop: put it back
+  }
+  sh.hover = e.pointerType === 'mouse' ? shCellAt(e.clientX, e.clientY) : -1; shRender();
+});
+$('#shOwn').addEventListener('pointercancel', () => { if (shDrag && shDrag.pick && !sh.fleet[shDrag.k].cells.length) { sh.fleet[shDrag.k].cells = shDrag.orig; } shDrag = null; if (sh) { sh.hover = -1; shRender(); } });
+$('#shOwn').addEventListener('pointerleave', e => { if (sh && sh.phase === 'place' && !shDrag && e.pointerType === 'mouse') { sh.hover = -1; shRender(); } });
 $('#shOwn').addEventListener('contextmenu', e => { if (sh && sh.phase === 'place') { e.preventDefault(); shRotate(); } });
-$('#shOwnFleet').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || !sh || sh.phase !== 'place') return; sh.sel = +b.dataset.k; sh.fleet[sh.sel].cells = []; sh.vertical = sh.fleet[sh.sel].vertical; shRender(); });
+$('#shOwnFleet').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || !sh || sh.phase !== 'place') return; sh.sel = +b.dataset.k; sh.vertical = sh.fleet[sh.sel].vertical; shRender(); });
+function shFillRest() {   // time is up: place the remaining ships at random around the ones already placed
+  for (let k = 0; k < sh.fleet.length; k++) {
+    if (sh.fleet[k].cells.length) continue;
+    let ok = false;
+    for (let t = 0; t < 500 && !ok; t++) ok = shTryPlace(k, Math.floor(Math.random() * 100), Math.random() < .5);
+    if (!ok) { sh.fleet = shRandomFleet(); return; }
+  }
+}
 $('#shRotate').addEventListener('click', shRotate);
 $('#shRandom').addEventListener('click', () => { if (!sh || sh.phase !== 'place') return; sh.fleet = shRandomFleet(); sh.sel = 0; shSfx('place'); shRender(); });
 $('#shClear').addEventListener('click', () => { if (!sh || sh.phase !== 'place') return; sh.fleet = shNewFleet(); sh.sel = 0; shRender(); });
-$('#shReady').addEventListener('click', () => {
+function shGoReady() {
   if (!sh || sh.phase !== 'place' || !sh.fleet.every(s => s.cells.length)) return;
   if (sh.mode === 'ai') { sh.phase = 'battle'; sh.turn = Math.random() < .5 ? 'me' : 'opp'; sh.deadline = Date.now() + SH_TURN_MS; track('plays/ships');
     shLog(sh.turn === 'me' ? 'Sinä aloitat.' : 'Kone aloittaa.'); if (sh.turn === 'me') shSfx('turn'); else setTimeout(shAiTurn, 1100); shRender(); return; }
   sh.phase = 'wait'; Net.updatePath('ships/matches/' + sh.mid + '/ready', { [Net.uid]: Net.serverNow() }); shRender();
-});
+}
+$('#shReady').addEventListener('click', shGoReady);
 
 // ---- firing ----
 $('#shEnemy').addEventListener('pointermove', e => { const c = e.target.closest('.c'); if (!sh || sh.phase !== 'battle' || sh.turn !== 'me' || !c) return; const i = +c.dataset.i; if (sh.aim !== i) { sh.aim = i; shRender(); } });
@@ -4119,7 +4171,7 @@ function shAiTurn() {
 function shStartAi() {
   initAudio(); shipsMusicSync();
   sh = shFresh({ mode: 'ai', opp: { name: 'Kone' }, aiFleet: shRandomFleet(), aiHits: new Set(), myHits: new Set(),
-    ai: { tried: new Set(), hits: [], sunkCells: new Set(), blocked: new Set(), parity: Math.random() < .5 ? 0 : 1 } });
+    ai: { tried: new Set(), hits: [], sunkCells: new Set(), blocked: new Set(), parity: Math.random() < .5 ? 0 : 1 }, placeDeadline: Date.now() + SH_PLACE_MS });
   shShowOnly(null); setWhere('ships-ai'); shRender();
 }
 
@@ -4179,7 +4231,7 @@ function shChallenge(uid, name) {
 }
 function shEnterMatch(mid, oppUid, oppName) {
   Net.updateMe({ mode: 'busy', ch: null });
-  sh = shFresh({ mode: 'mp', mid, opp: { uid: oppUid, name: oppName }, myHits: new Set(), resolving: new Set() });
+  sh = shFresh({ mode: 'mp', mid, opp: { uid: oppUid, name: oppName }, myHits: new Set(), resolving: new Set(), placeDeadline: Net.serverNow() + SH_PLACE_MS });
   shShowOnly(null); setWhere('ships-play'); shRender();
   shMatchUnsub = Net.watchPath('ships/matches/' + mid, shOnMatch);
   const beat = () => Net.updatePath('ships/matches/' + mid + '/alive', { [Net.uid]: Net.serverNow() });
@@ -4225,9 +4277,19 @@ function shOnMatch(m) {
   shRender();
 }
 function shTick() {
-  if (!sh || sh.phase !== 'battle') return;
-  shStatus();
+  if (!sh) return;
   const now = shNow();
+  if (sh.phase === 'place') {
+    shStatus();
+    if (now > sh.placeDeadline) { shDrag = null; sh.hover = -1; shFillRest(); shLog('Aika loppui, loput laivat sijoitettiin automaattisesti.'); shRender(); shGoReady(); }
+    return;
+  }
+  if (sh.phase === 'wait' && sh.mode === 'mp' && sh.m && now > sh.placeDeadline + 45000) {   // opponent never got ready
+    const seen = (sh.m.alive || {})[sh.opp.uid] || 0;
+    if (now - seen > 25000) Net.updatePath('ships/matches/' + sh.mid, { ended: { winner: Net.uid, reason: 'left', t: now } });
+  }
+  if (sh.phase !== 'battle') return;
+  shStatus();
   if (sh.turn === 'me' && now > sh.deadline) {   // time is up: fire at a random free cell
     const cleared = new Set(); sh.enemySunk.forEach(s => s.cells.forEach(c => shNbrs(c, true).forEach(n => cleared.add(n))));
     const free = [...Array(100).keys()].filter(c => !(c in sh.myShots) && !cleared.has(c));
@@ -4285,7 +4347,7 @@ function drawShipsPreview() {
   shBuildBoard($('#shPreview'), { mini: true, ships: [{ type: 'carrier', cells: [12, 13, 14, 15, 16], vertical: false }, { type: 'battleship', cells: [38, 48, 58, 68], vertical: true }, { type: 'cruiser', cells: [71, 72, 73], vertical: false }, { type: 'destroyer', cells: [55, 56], vertical: false, wreck: true }],
     marks: { 14: 'hit', 15: 'hit', 55: 'sunk', 56: 'sunk', 31: 'miss', 83: 'miss', 9: 'miss', 48: 'hit', 92: 'miss' } });
 }
-window.__ships = () => ({ sh, harbor: shHarbor, fire: shFire, place: shPlaceAt });
+window.__ships = () => ({ sh, harbor: shHarbor, fire: shFire, place: shTryPlace });
 
 /* ================= Routing ================= */
 function route() {
